@@ -1,6 +1,5 @@
 import pygame
 import random
-
 # Configuration
 WIDTH, HEIGHT = 800, 600
 

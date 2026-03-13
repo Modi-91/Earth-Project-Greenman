@@ -3,7 +3,7 @@ import random
 import sys
 from games.game1 import EcoCatch
 from games.game2 import EcoBeach
-from games.game3 import BasketTri
+from games.game3.main import BasketTri
 from games.game4 import WindClean
 
 # --- CONFIGURATION GLOBALE ---
