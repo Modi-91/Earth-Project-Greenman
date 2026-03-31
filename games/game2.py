@@ -116,3 +116,31 @@ class EcoBeach:  # J'ai gardé le nom EcoHome pour que ton menu fonctionne
             pygame.draw.rect(screen, self.noir, (WIDTH // 2 - 230, HEIGHT // 2 - 30, 460, 60))
             texte_fin = self.grande_police.render(f"Fin du jeu ! Score : {self.score}", True, self.blanc)
             screen.blit(texte_fin, (WIDTH // 2 - 200, HEIGHT // 2 - 15))
+
+
+if __name__ == "__main__":
+    pygame.init()
+    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    pygame.display.set_caption("EcoBeach")
+    clock = pygame.time.Clock()
+
+    # Dummy manager (since EcoBeach expects one)
+    class DummyManager:
+        pass
+
+    game = EcoBeach(DummyManager())
+
+    running = True
+    while running:
+        events = pygame.event.get()
+        for event in events:
+            if event.type == pygame.QUIT:
+                running = False
+
+        game.handle_events(events)
+        game.update()
+        game.draw(screen)
+        pygame.display.flip()
+        clock.tick(60)
+
+    pygame.quit()
