@@ -31,20 +31,22 @@ def create_trash(x, y):
     return rect
 
 def update_trash(trash_list, speed_list, trail_list, sea_y):
-    for i in range(len(trash_list)):
+    for i in range(min(len(trash_list), len(speed_list), len(trail_list))):
         trash = trash_list[i]
         speed = speed_list[i]
         trail = trail_list[i]
 
         if speed[0] != 0 or speed[1] != 0:
+
             trail.append((trash.x + 10, trash.y + 10))
-            if len(trail) > 25:
+            if len(trail) > 30:
                 trail.pop(0)
 
             trash.x += int(speed[0])
             trash.y += int(speed[1])
 
-            speed[1] += 0.12
+            # gravité adaptée → chute en ~1 seconde
+            speed[1] += 0.5
 
             if trash.x < 0:
                 trash.x = 0
