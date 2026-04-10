@@ -67,7 +67,7 @@ FONT_SMALL = _pf(16, True)
 FONT_TINY  = _pf(13, True)
 
 screen = pygame.display.set_mode((W, H))
-pygame.display.set_caption("ECO-HEROS – Sauve la Planete !")
+pygame.display.set_caption("GREENMAN – Sauve la Planete !")
 clock = pygame.time.Clock()
 
 
