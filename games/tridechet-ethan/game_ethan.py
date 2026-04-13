@@ -56,8 +56,17 @@ DECHETS = [
     {"nom": "Chewing",  "emoji": "🍬", "couleur": (220, 100, 200)},
 ]
 
+# Objets NON recyclables : à éviter ! (-3 points si attrapés)
+# Taux d'apparition : 15% des nouveaux objets spawned
+NON_RECYCLABLES = [
+    {"nom": "Déchet nucléaire", "emoji": "☢️",  "couleur": (180, 50,  50 )},
+    {"nom": "Seringue",         "emoji": "💉",  "couleur": (160, 40,  40 )},
+    {"nom": "Crâne",            "emoji": "💀",  "couleur": (140, 30,  30 )},
+]
+TAUX_NON_RECYCLABLE = 0.15  # 15% de chance d'apparition
+
 # =============================================================================
-# CLASSE : Dechet  (représente un objet qui tombe)
+# CLASSE : Dechet  (représente un objet recyclable qui tombe)
 # =============================================================================
 class Dechet:
     """
@@ -69,7 +78,7 @@ class Dechet:
 
     def __init__(self, vitesse):
         """
-        Crée un nouveau déchet à une position horizontale aléatoire,
+        Crée un nouveau déchet recyclable à une position horizontale aléatoire,
         tout en haut de l'écran.
 
         Paramètre :
@@ -77,6 +86,7 @@ class Dechet:
         """
         # Choisit aléatoirement un type de déchet dans la liste
         self.info = random.choice(DECHETS)
+        self.toxique = False  # Déchet recyclable : pas de pénalité
 
         # Position horizontale aléatoire, en restant dans la fenêtre
         self.x = random.randint(0, LARGEUR - self.TAILLE)
@@ -129,6 +139,49 @@ class Dechet:
         tx = rect.centerx - texte.get_width()  // 2
         ty = rect.centery - texte.get_height() // 2
         surface.blit(texte, (tx, ty))  # "blit" = coller une image sur une surface
+
+
+# =============================================================================
+# CLASSE : DechetToxique  (objet NON recyclable — à éviter !)
+# =============================================================================
+class DechetToxique(Dechet):
+    """
+    Objet non recyclable qui tombe rarement (15% de chance).
+    Si le joueur l'attrape, il perd 3 points.
+    Visuellement distinct : contour rouge clignotant + fond sombre.
+    """
+
+    def __init__(self, vitesse):
+        super().__init__(vitesse)
+        self.info = random.choice(NON_RECYCLABLES)  # Remplace par un objet toxique
+        self.toxique = True  # Marqueur pour la logique de collision
+        self._pulse = 0      # Compteur pour l'animation du contour
+
+    def dessiner(self, surface):
+        """
+        Dessine l'objet toxique avec un contour rouge pulsant
+        pour le distinguer clairement des déchets normaux.
+        """
+        rect = self.get_rect()
+        self._pulse = (self._pulse + 5) % 360
+
+        # Fond très sombre, teinte rouge
+        pygame.draw.rect(surface, self.info["couleur"], rect, border_radius=10)
+
+        # Contour rouge épais / pulsant (épaisseur 3 ou 5 selon le cycle)
+        epaisseur = 5 if (self._pulse // 30) % 2 == 0 else 3
+        pygame.draw.rect(surface, ROUGE, rect, epaisseur, border_radius=10)
+
+        # Emoji centré
+        texte = self.police_emoji.render(self.info["emoji"], True, BLANC)
+        tx = rect.centerx - texte.get_width()  // 2
+        ty = rect.centery - texte.get_height() // 2
+        surface.blit(texte, (tx, ty))
+
+        # Étiquette "⚠" en haut du bloc pour alerter le joueur
+        police_warn = pygame.font.SysFont("Segoe UI Emoji", 16, bold=True)
+        warn = police_warn.render("⚠ NON RECYCLABLE", True, JAUNE)
+        surface.blit(warn, (rect.x, rect.y - 18))
 
 
 # =============================================================================
@@ -311,6 +364,8 @@ def ecran_accueil(surface, police_titre, police, police_petite):
         instructions = [
             "< > ou Q / D  :  deplacer la poubelle",
             "Score +1 si attrape  |  -1 si rate",
+            "⚠ Evite les objets NON RECYCLABLES : -3 points !",
+            "Le jeu s'arrete si ton score passe sous 0 !",
             "La vitesse augmente avec le score !",
         ]
         for i, ligne in enumerate(instructions):
@@ -439,10 +494,14 @@ def jouer(meilleur_score, police_titre, police, police_petite):
         delai_actuel = max(40, delai_apparition - (niveau - 1) * 8)  # Délai diminue aussi
 
         # Faire apparaître un nouveau déchet toutes les X frames
+        # 15% de chance que ce soit un objet NON recyclable (pénalité -3)
         compteur_apparition += 1
         if compteur_apparition >= delai_actuel:
-            dechets.append(Dechet(vitesse))   # Crée un nouveau déchet et l'ajoute à la liste
-            compteur_apparition = 0           # Remet le compteur à zéro
+            if random.random() < TAUX_NON_RECYCLABLE:
+                dechets.append(DechetToxique(vitesse))  # Objet à éviter !
+            else:
+                dechets.append(Dechet(vitesse))         # Déchet recyclable normal
+            compteur_apparition = 0                     # Remet le compteur à zéro
 
         # Mettre à jour chaque déchet
         rect_poubelle = poubelle.get_rect()  # On récupère le rectangle de la poubelle une seule fois
@@ -452,22 +511,34 @@ def jouer(meilleur_score, police_titre, police, police_petite):
 
             # Vérification de collision : le déchet touche-t-il la poubelle ?
             if dechet.get_rect().colliderect(rect_poubelle):
-                score += 1  # Point gagné !
-                # Ajouter un effet de particules à l'endroit de la collision
-                for _ in range(15):
-                    particules.append(Particule(dechet.x + Dechet.TAILLE // 2,
-                                                dechet.y + Dechet.TAILLE // 2,
-                                                dechet.info["couleur"]))
-                # Texte flottant "+1"
-                textes_flottants.append({"texte": "+1", "x": dechet.x, "y": dechet.y,
-                                         "couleur": VERT, "duree": 45})
-                dechets.remove(dechet)  # Supprimer le déchet attrapé
+                if dechet.toxique:
+                    # Objet non recyclable attrapé : -3 points !
+                    score -= 3
+                    for _ in range(20):
+                        particules.append(Particule(dechet.x + Dechet.TAILLE // 2,
+                                                    dechet.y + Dechet.TAILLE // 2,
+                                                    ROUGE))
+                    textes_flottants.append({"texte": "-3 ☢", "x": dechet.x, "y": dechet.y,
+                                             "couleur": ROUGE, "duree": 60})
+                else:
+                    # Déchet recyclable attrapé : +1 point
+                    score += 1
+                    for _ in range(15):
+                        particules.append(Particule(dechet.x + Dechet.TAILLE // 2,
+                                                    dechet.y + Dechet.TAILLE // 2,
+                                                    dechet.info["couleur"]))
+                    textes_flottants.append({"texte": "+1", "x": dechet.x, "y": dechet.y,
+                                             "couleur": VERT, "duree": 45})
+                dechets.remove(dechet)  # Supprimer le déchet (attrapé)
 
             # Le déchet a-t-il raté (sorti par le bas) ?
             elif dechet.est_sorti():
-                score -= 1  # Point perdu
-                textes_flottants.append({"texte": "-1", "x": dechet.x, "y": HAUTEUR - 80,
-                                         "couleur": ROUGE, "duree": 45})
+                if not dechet.toxique:
+                    # Seuls les déchets recyclables ratés font perdre 1 point
+                    score -= 1
+                    textes_flottants.append({"texte": "-1", "x": dechet.x, "y": HAUTEUR - 80,
+                                             "couleur": ROUGE, "duree": 45})
+                # Un objet toxique qui sort par le bas = rien (le joueur l'a évité !)
                 dechets.remove(dechet)
 
         # Mettre à jour les particules
@@ -483,8 +554,8 @@ def jouer(meilleur_score, police_titre, police, police_petite):
             if t["duree"] <= 0:
                 textes_flottants.remove(t)
 
-        # Condition de game over : score trop négatif
-        if score <= -5:
+        # Condition de game over : score inférieur à 0 (objet toxique attrapé)
+        if score < 0:
             en_jeu = False
 
         # --- 4. DESSIN ---
