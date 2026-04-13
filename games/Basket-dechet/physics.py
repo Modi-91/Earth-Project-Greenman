@@ -1,18 +1,24 @@
 """physics.py — Trajectoire parabolique style NBA 2K"""
 from settings import VITESSE_ANIM
 
+
 class Trajectoire:
+
     def __init__(self):
-        self.x0 = self.y0 = 0
-        self.cible_x = self.cible_y = 0
-        self.t = 0.0
+        self.x0      = 0
+        self.y0      = 0
+        self.cible_x = 0
+        self.cible_y = 0
+        self.t       = 0.0
         self.terminee = False
-        self.pos = (0, 0, 1.0)
+        self.pos     = (0, 0, 1.0)
 
     def lancer(self, x0, y0, cible_x, cible_y):
-        self.x0, self.y0 = x0, y0
-        self.cible_x, self.cible_y = cible_x, cible_y
-        self.t = 0.0
+        self.x0      = x0
+        self.y0      = y0
+        self.cible_x = cible_x
+        self.cible_y = cible_y
+        self.t       = 0.0
         self.terminee = False
 
     def maj(self):
@@ -20,7 +26,7 @@ class Trajectoire:
         t = self.t
         x = self.x0 + (self.cible_x - self.x0) * t
         y = self.y0 + (self.cible_y - self.y0) * t - 4 * 200 * t * (1 - t)
-        echelle = 1.0 - 0.4 * t  # rétrécit en s'éloignant
+        echelle = 1.0 - 0.4 * t
         self.pos = (x, y, echelle)
         if self.t >= 1.0:
             self.terminee = True
