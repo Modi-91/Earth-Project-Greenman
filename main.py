@@ -1,159 +1,98 @@
+"""
+main.py — Point d'entrée principal du projet Earth Greenman
+Lance la carte monde (menu des niveaux) ou quitte.
+"""
+
 import pygame
-import random
 import sys
-from games.game1 import EcoCatch
-from games.game2 import EcoBeach
-from games.game3.mainBASKET import BasketTri
-from games.game4 import WindClean
+import os
 
-# --- CONFIGURATION GLOBALE ---
-WIDTH, HEIGHT = 800, 600
-FPS = 60
-
-# Couleurs
-WHITE = (255, 255, 255)
-BLACK = (0, 0, 0)
-GREEN = (34, 139, 34)
-RED = (200, 0, 0)
-BLUE = (0, 0, 255)
-GREY = (100, 100, 100)
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-# --- CLASSES DE STRUCTURE ---
+def splash_screen(screen, clock):
+    """Écran de démarrage avec titre et instructions."""
+    font_title = pygame.font.SysFont("arial", 64, bold=True)
+    font_sub   = pygame.font.SysFont("arial", 28)
+    font_sm    = pygame.font.SysFont("arial", 20)
 
-class GameManager:
-    """Gère le passage entre le menu et les jeux."""
+    WIN_W, WIN_H = screen.get_size()
+    tick = 0
 
-    def __init__(self):
-        self.state = "MENU"
-        self.current_game = None
+    while True:
+        for ev in pygame.event.get():
+            if ev.type == pygame.QUIT:
+                pygame.quit(); sys.exit()
+            if ev.type == pygame.KEYDOWN:
+                if ev.key == pygame.K_ESCAPE:
+                    pygame.quit(); sys.exit()
+                return   # N'importe quelle touche → lancer la carte
+            if ev.type == pygame.MOUSEBUTTONDOWN:
+                return
 
-    def change_state(self, new_state, game_instance=None):
-        self.state = new_state
-        self.current_game = game_instance
+        tick += 1
 
+        # Fond
+        screen.fill((10, 10, 30))
 
-class MiniGame:
-    """Classe parente pour tous les mini-jeux."""
+        # Étoiles animées
+        import math, random as _r
+        _r.seed(99)
+        for _ in range(200):
+            sx = _r.randint(0, WIN_W)
+            sy = _r.randint(0, WIN_H//2)
+            b  = int(100 + 155 * abs(math.sin(_r.random()*10 + tick*0.02)))
+            pygame.draw.circle(screen, (b, b, b), (sx, sy), 1)
 
-    def __init__(self, manager):
-        self.manager = manager
+        # Planète Terre dessinée simplement
+        cx2, cy2 = WIN_W // 2, WIN_H // 2 + 30
+        pygame.draw.circle(screen, (30, 80, 180),  (cx2, cy2), 130)
+        pygame.draw.circle(screen, (50, 160, 70),  (cx2 - 30, cy2 - 20), 55)
+        pygame.draw.circle(screen, (50, 160, 70),  (cx2 + 40, cy2 + 10), 45)
+        pygame.draw.circle(screen, (50, 160, 70),  (cx2 - 10, cy2 + 45), 38)
+        pygame.draw.circle(screen, (200, 230, 255), (cx2, cy2 - 100), 30)
+        pygame.draw.circle(screen, (200, 230, 255), (cx2 + 80, cy2 + 80), 22)
+        pygame.draw.circle(screen, (30, 80, 180),  (cx2, cy2), 130, 3)
 
-    def handle_events(self, events): pass
+        # Rotation légère du halo
+        pulse = 0.6 + 0.4 * math.sin(tick * 0.05)
+        halo = pygame.Surface((290, 290), pygame.SRCALPHA)
+        pygame.draw.circle(halo, (100, 160, 255, int(40 * pulse)), (145, 145), 145)
+        screen.blit(halo, (cx2 - 145, cy2 - 145))
 
-    def update(self): pass
+        # Titre
+        t1 = font_title.render("EARTH", True, (255, 215, 0))
+        t2 = font_sub.render("Sauve notre planète !", True, (180, 220, 255))
+        screen.blit(t1, t1.get_rect(center=(WIN_W//2, WIN_H//2 - 155)))
+        screen.blit(t2, t2.get_rect(center=(WIN_W//2, WIN_H//2 - 105)))
 
-    def draw(self, screen): pass
+        # Instructions
+        blink = int(tick * 0.04) % 2 == 0
+        if blink:
+            t3 = font_sm.render("Appuie sur une touche pour commencer", True, (220, 220, 220))
+            screen.blit(t3, t3.get_rect(center=(WIN_W//2, WIN_H - 60)))
 
+        t4 = font_sm.render("[ECHAP] pour quitter", True, (120, 120, 120))
+        screen.blit(t4, t4.get_rect(center=(WIN_W//2, WIN_H - 30)))
 
-# --- MINI-JEU 1 : ECO-CATCH ---
-
-class EcoCatch(MiniGame):
-    def __init__(self, manager):
-        super().__init__(manager)
-        self.basket = pygame.Rect(WIDTH // 2 - 50, HEIGHT - 60, 100, 50)
-        self.items = []
-        self.score = 0
-        self.speed = 5
-        self.font = pygame.font.SysFont(None, 36)
-
-    def handle_events(self, events):
-        keys = pygame.key.get_pressed()
-        if keys[pygame.K_LEFT] and self.basket.left > 0:
-            self.basket.x -= 8
-        if keys[pygame.K_RIGHT] and self.basket.right < WIDTH:
-            self.basket.x += 8
-
-    def update(self):
-        # Créer de nouveaux objets aléatoirement
-        if random.random() < 0.03:
-            obj = pygame.Rect(random.randint(0, WIDTH - 30), -30, 30, 30)
-            self.items.append(obj)
-
-        # Faire tomber les objets
-        for obj in self.items[:]:
-            obj.y += self.speed
-            if obj.colliderect(self.basket):
-                self.items.remove(obj)
-                self.score += 1
-                self.speed += 0.1  # Difficulté progressive
-            elif obj.y > HEIGHT:
-                self.items.remove(obj)
-                self.score -= 1
-
-    def draw(self, screen):
-        screen.fill((200, 230, 255))  # Ciel bleu clair
-        pygame.draw.rect(screen, BLACK, self.basket)  # La poubelle
-        for obj in self.items:
-            pygame.draw.ellipse(screen, RED, obj)  # Les déchets
-
-        score_txt = self.font.render(f"Score: {self.score}", True, BLACK)
-        screen.blit(score_txt, (10, 10))
-        hint_txt = self.font.render("ECHAP pour Menu", True, GREY)
-        screen.blit(hint_txt, (WIDTH - 220, 10))
-
-
-# --- CLASSES MENU ET MAIN ---
-
-class Menu:
-    def __init__(self, manager):
-        self.manager = manager
-        self.font_title = pygame.font.SysFont(None, 72)
-        self.font_options = pygame.font.SysFont(None, 48)
-        self.options = ["1. Eco-Catch", "2. Eco-Beach", "3. Basket-Tri", "4. Wind-Clean"]
-
-    def handle_events(self, events):
-        for event in events:
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_1:
-                    self.manager.change_state("GAME", EcoCatch(self.manager))
-                elif event.key == pygame.K_2:
-                    self.manager.change_state("GAME", EcoBeach(self.manager))
-                elif event.key == pygame.K_3:
-                    self.manager.change_state("GAME", BasketTri(self.manager))
-                elif event.key == pygame.K_4:
-                    self.manager.change_state("GAME", WindClean(self.manager))
-                elif event.key == pygame.K_q:
-                    pygame.quit()
-                    sys.exit()
-
-    def draw(self, screen):
-        screen.fill(GREEN)
-        title = self.font_title.render("Eco-Games", True, WHITE)
-        screen.blit(title, (WIDTH // 2 - title.get_width() // 2, 100))
-        for i, opt in enumerate(self.options):
-            txt = self.font_options.render(opt, True, WHITE)
-            screen.blit(txt, (150, 250 + i * 60))
+        pygame.display.flip()
+        clock.tick(60)
 
 
 def main():
     pygame.init()
-    screen = pygame.display.set_mode((WIDTH, HEIGHT))
-    pygame.display.set_caption("Greenman Eco-Project")
-    clock = pygame.time.Clock()
+    screen = pygame.display.set_mode((1280, 720))
+    pygame.display.set_caption("Earth — Greenman Project")
+    clock  = pygame.time.Clock()
 
-    manager = GameManager()
-    menu = Menu(manager)
+    # Splash
+    splash_screen(screen, clock)
 
-    while True:
-        events = pygame.event.get()
-        for event in events:
-            if event.type == pygame.QUIT:
-                pygame.quit()
-                sys.exit()
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                manager.change_state("MENU")
-
-        if manager.state == "MENU":
-            menu.handle_events(events)
-            menu.draw(screen)
-        elif manager.state == "GAME":
-            manager.current_game.handle_events(events)
-            manager.current_game.update()
-            manager.current_game.draw(screen)
-
-        pygame.display.flip()
-        clock.tick(FPS)
+    # Lancer la carte monde
+    # On importe ici pour éviter les imports circulaires
+    sys.path.insert(0, HERE)
+    from world_map import run_world_map
+    run_world_map()
 
 
 if __name__ == "__main__":
