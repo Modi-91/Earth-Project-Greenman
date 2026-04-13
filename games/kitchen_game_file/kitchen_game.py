@@ -7,31 +7,22 @@ import time
 pygame.init()
 pygame.mixer.init()
 
-# ── Constantes ──────────────────────────────────────────────────────────────
 W, H = 1280, 720
 FPS = 60
 
-# ── Palette Game Boy Color ────────────────────────────────────────────────────
-# On se limite à des couleurs franches, contrastées, style GBC 8-bit
 GBC_BLACK   = (8,   8,   8)
 GBC_DARK    = (24,  24,  40)
 GBC_WHITE   = (248, 248, 248)
 GBC_LGRAY   = (176, 176, 176)
 GBC_GRAY    = (104, 104, 104)
-
-# Murs / sol cuisine
-GBC_WALL_K  = (248, 224, 152)   # beige chaud
-GBC_WALL_K2 = (216, 184, 104)   # ombre mur
-GBC_FLOOR_K = (88,  56,  24)    # brun foncé parquet
-GBC_FLOOR_K2= (120, 80,  40)    # parquet clair
-
-# Murs / sol salon
-GBC_WALL_S  = (152, 200, 248)   # bleu pastel
-GBC_WALL_S2 = (104, 152, 216)   # ombre mur
-GBC_FLOOR_S = (200, 152, 88)    # plancher chaud
-GBC_FLOOR_S2= (232, 184, 120)   # plancher clair
-
-# Objets
+GBC_WALL_K  = (248, 224, 152)
+GBC_WALL_K2 = (216, 184, 104)
+GBC_FLOOR_K = (88,  56,  24)
+GBC_FLOOR_K2= (120, 80,  40)
+GBC_WALL_S  = (152, 200, 248)
+GBC_WALL_S2 = (104, 152, 216)
+GBC_FLOOR_S = (200, 152, 88)
+GBC_FLOOR_S2= (232, 184, 120)
 GBC_RED     = (232, 32,  32)
 GBC_LRED    = (248, 128, 128)
 GBC_GREEN   = (56,  192, 56)
@@ -50,13 +41,10 @@ GBC_SILVER  = (192, 200, 216)
 GBC_LSILVER = (224, 232, 248)
 GBC_STEEL   = (96,  112, 136)
 
-# ── Polices pixel ─────────────────────────────────────────────────────────────
-# On cherche une police monospace/pixel; fallback sur Courier Bold
 def _pf(size, bold=True):
     for name in ["Press Start 2P", "Courier New", "Courier", "monospace"]:
         try:
-            f = pygame.font.SysFont(name, size, bold=bold)
-            return f
+            return pygame.font.SysFont(name, size, bold=bold)
         except Exception:
             pass
     return pygame.font.SysFont(None, size, bold=bold)
@@ -70,30 +58,60 @@ screen = pygame.display.set_mode((W, H))
 pygame.display.set_caption("GREENMAN – Sauve la Planete !")
 clock = pygame.time.Clock()
 
+try:
+    TABLEAU_IMG = pygame.image.load(r"C:\Users\larsb\Desktop\laitère.jpg")
+    TABLEAU_IMG = pygame.transform.scale(TABLEAU_IMG, (134, 124))
+    print("Laitière chargée OK")
+except Exception as e:
+    print("Erreur laitière :", e)
+    TABLEAU_IMG = None
 
-# ── Helpers GBC ───────────────────────────────────────────────────────────────
+try:
+    TABLEAU_IMG2 = pygame.image.load(r"C:\Users\larsb\Desktop\tungtung.jpg")
+    TABLEAU_IMG2 = pygame.transform.scale(TABLEAU_IMG2, (134, 124))
+    print("TungTung chargé OK")
+except Exception as e:
+    print("Erreur TungTung :", e)
+    TABLEAU_IMG2 = None
+
+# ── CHARGEMENT DES IMAGES DE RECYCLAGE ─────────────────────────────────────
+try:
+    # L'utilisation de .convert_alpha() permet de garder la transparence des PNG
+    IMG_DECHET_PAPIER = pygame.image.load(r"C:\Users\larsb\Desktop\dechet_papier.jpg").convert_alpha()
+    IMG_DECHET_PAPIER = pygame.transform.scale(IMG_DECHET_PAPIER, (40, 40)) # Taille de la collision
+
+    IMG_DECHET_PLASTIQUE = pygame.image.load(r"C:\Users\larsb\Desktop\dechet_plastique.jpg").convert_alpha()
+    IMG_DECHET_PLASTIQUE = pygame.transform.scale(IMG_DECHET_PLASTIQUE, (40, 40))
+
+    IMG_POUBELLE_PAPIER = pygame.image.load(r"C:\Users\larsb\Desktop\poubelle_jaune.jpg").convert_alpha()
+    IMG_POUBELLE_PAPIER = pygame.transform.scale(IMG_POUBELLE_PAPIER, (56, 64))
+
+    IMG_POUBELLE_PLASTIQUE = pygame.image.load(r"C:\Users\larsb\Desktop\poubelle_bleue.jpg").convert_alpha()
+    IMG_POUBELLE_PLASTIQUE = pygame.transform.scale(IMG_POUBELLE_PLASTIQUE, (56, 64))
+    print("Images de recyclage chargées OK")
+except Exception as e:
+    print("Erreur recyclage :", e)
+    # On met None si ça plante pour éviter de faire crasher le jeu
+    IMG_DECHET_PAPIER, IMG_DECHET_PLASTIQUE, IMG_POUBELLE_PAPIER, IMG_POUBELLE_PLASTIQUE = None, None, None, None
+
 def lerp_color(a, b, t):
     return tuple(int(a[i] + (b[i]-a[i])*t) for i in range(3))
 
 def px(surf, color, x, y, w, h):
-    """Bloc pixel plein style GBC (pas d'arrondi)."""
     pygame.draw.rect(surf, color, (x, y, w, h))
 
 def pxb(surf, color, border_color, x, y, w, h, bw=2):
-    """Bloc pixel avec bordure noire épaisse."""
     pygame.draw.rect(surf, color, (x, y, w, h))
     pygame.draw.rect(surf, border_color, (x, y, w, h), bw)
 
 def shadow_block(surf, color, x, y, w, h, sw=4):
-    """Bloc avec ombre portée dure (style GBC/NES)."""
     pygame.draw.rect(surf, GBC_BLACK, (x+sw, y+sw, w, h))
     pygame.draw.rect(surf, color,     (x,    y,    w, h))
     pygame.draw.rect(surf, GBC_BLACK, (x,    y,    w, h), 2)
 
 def draw_text_gbc(surf, text, font, color, x, y, shadow=True):
     if shadow:
-        s = font.render(text, True, GBC_BLACK)
-        surf.blit(s, (x+2, y+2))
+        surf.blit(font.render(text, True, GBC_BLACK), (x+2, y+2))
     surf.blit(font.render(text, True, color), (x, y))
 
 def draw_text_centered_gbc(surf, text, font, color, cx, cy, shadow=True):
@@ -102,9 +120,6 @@ def draw_text_centered_gbc(surf, text, font, color, cx, cy, shadow=True):
         s = font.render(text, True, GBC_BLACK)
         surf.blit(s, s.get_rect(center=(cx+2, cy+2)))
     surf.blit(t, t.get_rect(center=(cx, cy)))
-
-def blink(period=0.5):
-    return int(time.time() / period) % 2 == 0
 
 def pixel_checkerboard(surf, c1, c2, rx, ry, rw, rh, tile=8):
     for i in range(0, rw, tile):
@@ -118,51 +133,27 @@ def pixel_stripes_h(surf, c1, c2, rx, ry, rw, rh, tile=8):
         pygame.draw.rect(surf, c, (rx, ry+j, rw, min(tile, rh-j)))
 
 def draw_alert_pixel(surf, x, y, t_now):
-    """Bulle d'alerte pixel art qui clignote."""
     if int(t_now * 4) % 2 == 0:
         return
     S = 20
     shadow_block(surf, GBC_RED, x - S//2, y - S//2, S, S, 3)
-    # point d'exclamation
     pygame.draw.rect(surf, GBC_WHITE, (x-2, y-8, 4, 8))
     pygame.draw.rect(surf, GBC_WHITE, (x-2, y+2, 4, 4))
 
-
-# ── Définition des objets interactifs ────────────────────────────────────────
 OBJECTS_KITCHEN = [
-    {"id": "robinet",    "label": "Robinet ouvert !",      "fix_label": "Fermer le robinet",
-     "tip": "Un robinet ouvert gaspille 12 L/min !",
-     "rect": pygame.Rect(100, 280, 100, 110), "active": False, "points": 15, "co2": 1.2},
-    {"id": "frigo",      "label": "Frigo ouvert !",        "fix_label": "Fermer le frigo",
-     "tip": "Frigo ouvert = 4x plus d'energie !",
-     "rect": pygame.Rect(460, 150, 120, 250), "active": False, "points": 20, "co2": 2.0},
-    {"id": "lampe",      "label": "Lumiere allumee !",     "fix_label": "Eteindre la lumiere",
-     "tip": "Eteins la lumiere en partant !",
-     "rect": pygame.Rect(640, 110, 88, 90),  "active": False, "points": 10, "co2": 0.8},
-    {"id": "four",       "label": "Four oublie !",         "fix_label": "Eteindre le four",
-     "tip": "Four vide allume = gaspillage !",
-     "rect": pygame.Rect(260, 310, 150, 120), "active": False, "points": 25, "co2": 3.0},
-    {"id": "micro_ondes","label": "Micro-ondes en veille !","fix_label": "Debrancher",
-     "tip": "La veille consomme jusqu'a 10W !",
-     "rect": pygame.Rect(450, 300, 130, 88), "active": False, "points": 12, "co2": 0.6},
+    {"id": "robinet",    "label": "Robinet ouvert !",       "tip": "Un robinet ouvert gaspille 12 L/min !", "rect": pygame.Rect(100, 280, 100, 110), "active": False, "points": 15, "co2": 1.2},
+    {"id": "frigo",      "label": "Frigo ouvert !",         "tip": "Frigo ouvert = 4x plus d'energie !",   "rect": pygame.Rect(460, 150, 120, 250), "active": False, "points": 20, "co2": 2.0},
+    {"id": "lampe",      "label": "Lumiere allumee !",      "tip": "Eteins la lumiere en partant !",        "rect": pygame.Rect(640, 110, 88, 90),  "active": False, "points": 10, "co2": 0.8},
+    {"id": "four",       "label": "Four oublie !",          "tip": "Four vide allume = gaspillage !",       "rect": pygame.Rect(260, 310, 150, 120), "active": False, "points": 25, "co2": 3.0},
+    {"id": "micro_ondes","label": "Micro-ondes en veille!", "tip": "La veille consomme jusqu'a 10W !",      "rect": pygame.Rect(590, 260, 136, 92), "active": False, "points": 12, "co2": 0.6},
 ]
 
 OBJECTS_SALON = [
-    {"id": "tv",         "label": "TV sans personne !",    "fix_label": "Eteindre la TV",
-     "tip": "TV en veille = energie perdue !",
-     "rect": pygame.Rect(150, 190, 210, 140), "active": False, "points": 20, "co2": 2.5},
-    {"id": "chargeur",   "label": "Chargeur branche !",    "fix_label": "Debrancher",
-     "tip": "Chargeur branche = conso en continu !",
-     "rect": pygame.Rect(420, 420, 80, 80),  "active": False, "points": 10, "co2": 0.5},
-    {"id": "fenetre",    "label": "Fenetre ouverte !",     "fix_label": "Fermer la fenetre",
-     "tip": "Fenetre + chauffage = CO2 !",
-     "rect": pygame.Rect(610, 150, 140, 190), "active": False, "points": 25, "co2": 3.5},
-    {"id": "lampe_salon","label": "Lampe inutile !",       "fix_label": "Eteindre la lampe",
-     "tip": "Profite de la lumiere naturelle !",
-     "rect": pygame.Rect(810, 190, 88, 170), "active": False, "points": 10, "co2": 0.8},
-    {"id": "console",    "label": "Console en veille !",   "fix_label": "Eteindre la console",
-     "tip": "Console en veille = autant qu'un frigo !",
-     "rect": pygame.Rect(210, 385, 140, 65), "active": False, "points": 15, "co2": 1.5},
+    {"id": "tv",         "label": "TV sans personne !",     "tip": "TV en veille = energie perdue !",           "rect": pygame.Rect(150, 190, 210, 140), "active": False, "points": 20, "co2": 2.5},
+    {"id": "chargeur",   "label": "Chargeur branche !",     "tip": "Chargeur branche = conso en continu !",     "rect": pygame.Rect(420, 420, 80, 80),  "active": False, "points": 10, "co2": 0.5},
+    {"id": "fenetre",    "label": "Fenetre ouverte !",      "tip": "Fenetre + chauffage = CO2 !",               "rect": pygame.Rect(610, 150, 140, 190), "active": False, "points": 25, "co2": 3.5},
+    {"id": "lampe_salon","label": "Lampe inutile !",        "tip": "Profite de la lumiere naturelle !",         "rect": pygame.Rect(810, 190, 88, 170), "active": False, "points": 10, "co2": 0.8},
+    {"id": "console",    "label": "Console en veille !",    "tip": "Console en veille = autant qu'un frigo !",  "rect": pygame.Rect(210, 385, 140, 65), "active": False, "points": 15, "co2": 1.5},
 ]
 
 
@@ -310,7 +301,7 @@ def draw_kitchen(surf, objects, t):
 
     # ── MICRO-ONDES ───────────────────────────────────────────────────────────
     o = obj_map["micro_ondes"]
-    mx, my = 448, 298
+    mx, my = 590, 258
     pxb(surf, (40, 48, 56), GBC_BLACK, mx,    my,    136, 92,  2)
     # Vitre micro-ondes
     pxb(surf, (24, 72, 48), GBC_BLACK, mx+8,  my+8,  84,  72,  2)
@@ -326,6 +317,26 @@ def draw_kitchen(surf, objects, t):
             pxb(surf, GBC_LYELLOW, GBC_BLACK, mx+104, my+14, 8, 8, 1)
         draw_alert_pixel(surf, mx+68, my - 16, t)
         pygame.draw.rect(surf, GBC_YELLOW, o["rect"], 3)
+
+    # ── TABLE SOUS LE MICRO-ONDES ─────────────────────────────────────────────
+    # Plateau
+    pxb(surf, GBC_LBROWN, GBC_BLACK, mx-8, my+92, 160, 16, 2)
+    # Pieds (2 pieds carrés style pixel)
+    pxb(surf, GBC_BROWN,  GBC_BLACK, mx+4,   my+108, 16, 220, 2)
+    pxb(surf, GBC_BROWN,  GBC_BLACK, mx+124, my+108, 16, 220, 2)
+    # Barre de renfort horizontale entre les pieds
+    pxb(surf, GBC_BROWN,  GBC_BLACK, mx+4,   my+220, 136, 12, 2)
+
+    # ── TABLEAU : LA LAITIÈRE DE VERMEER ────────────────────────────────────
+    px_tx, px_ty = 740, 118
+    px_tw, px_th = 130, 110
+
+    # 2. Draw the Image ON TOP of the frames
+    if TABLEAU_IMG:
+        surf.blit(TABLEAU_IMG, (px_tx+8, px_ty+8))
+    else:
+        # Fallback if image fails to load
+        px(surf, (72, 96, 160), px_tx+8, px_ty+8, px_tw-16, px_th-16)
 
 
 # ── DESSIN SALON – style Game Boy Color ──────────────────────────────────────
@@ -401,6 +412,62 @@ def draw_salon(surf, objects, t):
     # Bouton power
     pxb(surf, GBC_LRED, GBC_BLACK, tvx+192, tvy+8, 8, 8, 1)
 
+    # Meuble TV (étagère sous la TV)
+    pxb(surf, GBC_BROWN,  GBC_BLACK, tvx-8, tvy+148, 224, 24, 2)
+    pxb(surf, GBC_LBROWN, GBC_BLACK, tvx-8, tvy+148, 224, 8,  1)
+    # Pieds du meuble
+    pxb(surf, GBC_BROWN, GBC_BLACK, tvx,      tvy+172, 12, 28, 2)
+    pxb(surf, GBC_BROWN, GBC_BLACK, tvx+200,  tvy+172, 12, 28, 2)
+
+    # ── FIGURINE GOLDORAK (pixel art 8-bit) ──────────────────────────────────
+    gx, gy = tvx + 216, tvy + 96   # positionné à droite de la TV, sur le meuble
+    # Jambes
+    pxb(surf, (40, 56, 200),  GBC_BLACK, gx+6,  gy+44, 8,  16, 1)  # jambe gauche
+    pxb(surf, (40, 56, 200),  GBC_BLACK, gx+18, gy+44, 8,  16, 1)  # jambe droite
+    # Pieds
+    pxb(surf, (24, 32, 140),  GBC_BLACK, gx+4,  gy+58, 10,  6, 1)
+    pxb(surf, (24, 32, 140),  GBC_BLACK, gx+18, gy+58, 10,  6, 1)
+    # Corps / torse
+    pxb(surf, (40, 56, 200),  GBC_BLACK, gx+4,  gy+24, 24, 22, 1)
+    # Bande centrale du torse
+    px(surf,  GBC_WHITE,                 gx+13, gy+26, 6,  18)
+    # Épaules larges
+    pxb(surf, (40, 56, 200),  GBC_BLACK, gx,    gy+22, 32, 8,  1)
+    # Bras gauche
+    pxb(surf, (40, 56, 200),  GBC_BLACK, gx,    gy+28, 6,  18, 1)
+    # Bras droit (levé légèrement)
+    pxb(surf, (40, 56, 200),  GBC_BLACK, gx+26, gy+24, 6,  18, 1)
+    # Corne gauche du bras droit (lance-hache)
+    pxb(surf, (200, 200, 40), GBC_BLACK, gx+30, gy+18, 4, 8, 1)
+    # Cou
+    pxb(surf, (40, 56, 200),  GBC_BLACK, gx+12, gy+16, 8,  8,  1)
+    # Tête (casque)
+    pxb(surf, (48, 64, 220),  GBC_BLACK, gx+8,  gy+2,  16, 16, 1)
+    # Visière / yeux rouges
+    pxb(surf, GBC_RED,        GBC_BLACK, gx+10, gy+7,  4,  4,  1)
+    pxb(surf, GBC_RED,        GBC_BLACK, gx+18, gy+7,  4,  4,  1)
+    # Cornes du casque (signature Goldorak)
+    pxb(surf, (200, 200, 40), GBC_BLACK, gx+6,  gy-4,  4,  8,  1)  # corne gauche
+    pxb(surf, (200, 200, 40), GBC_BLACK, gx+22, gy-4,  4,  8,  1)  # corne droite
+    pxb(surf, (200, 200, 40), GBC_BLACK, gx+13, gy-8,  6,  6,  1)  # corne centrale
+
+    # ── TABLEAU : TUNGTUNG ───────────────────────────────────────────────────
+    pt_tx, pt_ty = 440, 118 # Same relative position as in the kitchen
+    pt_tw, pt_th = 130, 110
+
+
+    # 2. Draw Image
+    if TABLEAU_IMG2:
+        surf.blit(TABLEAU_IMG2, (pt_tx+8, pt_ty+8))
+    else:
+        px(surf, (150, 100, 150), pt_tx+8, pt_ty+8, pt_tw-16, pt_th-16)
+
+
+    # Plaquette titre
+    pxb(surf, GBC_DARK, GBC_BLACK, pt_tx+20, pt_ty+pt_th-14, pt_tw-40, 10, 1)
+    vt2 = FONT_TINY.render("TUNGTUNG", True, GBC_WHITE)
+    surf.blit(vt2, vt2.get_rect(center=(pt_tx+pt_tw//2, pt_ty+pt_th-9)))
+
     # ── CHARGEUR ──────────────────────────────────────────────────────────────
     o = obj_map["chargeur"]
     cx2, cy2 = 418, 422
@@ -466,16 +533,17 @@ def draw_salon(surf, objects, t):
     # ── LAMPE DE SALON ────────────────────────────────────────────────────────
     o = obj_map["lampe_salon"]
     lsx, lsy = 812, 188
-    # Pied
-    px(surf, GBC_BROWN,  lsx+20, lsy+160, 8, 44)
-    px(surf, GBC_BLACK,  lsx+20, lsy+160, 8, 44)
+    # Pied continu : de la base jusqu'au bas de l'abat-jour (lsy+56)
+    pxb(surf, GBC_BROWN,  GBC_BLACK, lsx+20, lsy+56, 8, 156, 2)   # pied complet
+    pxb(surf, GBC_LBROWN, GBC_BLACK, lsx+22, lsy+58, 4, 152, 0)   # reflet pixel sur le pied
     # Base
-    pxb(surf, GBC_LBROWN, GBC_BLACK, lsx+8, lsy+200, 32, 12, 2)
-    # Abat-jour trapèze pixel
+    pxb(surf, GBC_LBROWN, GBC_BLACK, lsx+4,  lsy+208, 40, 10, 2)
+    pxb(surf, GBC_BROWN,  GBC_BLACK, lsx+8,  lsy+216, 32, 6,  2)
+    # Abat-jour trapèze pixel (au-dessus du pied)
     shade_pts = [(lsx, lsy+56), (lsx+48, lsy+56), (lsx+40, lsy), (lsx+8, lsy)]
     pygame.draw.polygon(surf, GBC_LORNG,  shade_pts)
     pygame.draw.polygon(surf, GBC_BLACK,  shade_pts, 2)
-    # Ampoule
+    # Ampoule (entre abat-jour et pied)
     bulb_c = GBC_LYELLOW if o["active"] else GBC_GRAY
     pxb(surf, bulb_c, GBC_BLACK, lsx+16, lsy+48, 16, 16, 2)
 
@@ -537,7 +605,54 @@ class EcoGame:
         self.room = "kitchen"
         self.room_switch_timer = 0
         self.room_switch_interval = 30
+        # ── COMBO ────────────────────────────────────────────────────────────
+        self.combo = 0
+        self.combo_timer = 0.0
+        self.combo_window = 2.0
+        self.combo_multiplier = 1
+        self.combo_display_timer = 0.0
+        # ── PLANTE ───────────────────────────────────────────────────────────
+        self.plant_stage = 0
+        self.plant_rect = pygame.Rect(315, 330, 56, 80)
+        self.plant_water_anim = 0.0
+        # ── RECYCLAGE ────────────────────────────────────────────────────────
+        self.trash_active = False
+        self.trash_rect = pygame.Rect(0, 0, 40, 40)
+        self.trash_type = "paper"
+        self.trash_drag = False
+        self.trash_spawn_timer = 0.0
+        self.trash_spawn_interval = 20.0
+        self.bin_paper   = pygame.Rect(700, 420, 56, 64)
+        self.bin_plastic = pygame.Rect(780, 420, 56, 64)
+        # ── CRISES ───────────────────────────────────────────────────────────
+        self.crisis_active = False
+        self.crisis_type = None
+        self.crisis_timer = 0.0
+        self.crisis_duration = 7.0
+        self.crisis_cooldown = 0.0
+        self.crisis_cooldown_max = 35.0
+        self.screen_shake = 0.0
+        # ── SONS ─────────────────────────────────────────────────────────────
+        self._init_sounds()
         self._activate_random()
+
+    def _init_sounds(self):
+        try:
+            import numpy as np
+            sr = 22050
+            def beep(freq, dur=0.08, vol=0.3):
+                t2 = __import__('numpy').linspace(0, dur, int(sr*dur), False)
+                wave = (__import__('numpy').sign(__import__('numpy').sin(2*3.14159*freq*t2))*vol*32767).astype(__import__('numpy').int16)
+                stereo = __import__('numpy').column_stack([wave, wave])
+                return pygame.sndarray.make_sound(stereo)
+            self.snd_fix    = [beep(440), beep(523), beep(659), beep(784), beep(1047)]
+            self.snd_combo  = beep(1047, 0.15, 0.4)
+            self.snd_crisis = beep(220, 0.3, 0.5)
+            self.snd_plant  = beep(880, 0.12, 0.3)
+            self.snd_recycle= beep(1320, 0.2, 0.4)
+            self.sounds_ok  = True
+        except Exception:
+            self.sounds_ok = False
 
     def _activate_random(self):
         objects = self.objects_k if self.room == "kitchen" else self.objects_s
@@ -549,6 +664,48 @@ class EcoGame:
 
     def _objects(self):
         return self.objects_k if self.room == "kitchen" else self.objects_s
+
+    def _trigger_crisis(self):
+        self.crisis_active = True
+        self.crisis_timer = 0
+        self.crisis_type = random.choice(["pic", "canicule"])
+        self.crisis_cooldown = 0
+        if self.sounds_ok:
+            self.snd_crisis.play()
+        self.feedback.append(("! CRISE !", GBC_RED, W//2, H//2, time.time()))
+        if self.crisis_type == "pic":
+            all_objs = self.objects_k + self.objects_s
+            inactive = [o for o in all_objs if not o["active"]]
+            for o in random.sample(inactive, min(4, len(inactive))):
+                o["active"] = True
+                self.active_since[o["id"]] = time.time()
+        elif self.crisis_type == "canicule":
+            for o in self.objects_k:
+                if o["id"] == "frigo":
+                    o["active"] = True
+                    self.active_since[o["id"]] = time.time()
+
+    def _register_fix(self, o):
+        now = time.time()
+        elapsed = now - self.active_since.get(o["id"], now)
+        bonus = max(0, int(15 - elapsed))
+        self.combo_timer = 0
+        self.combo += 1
+        self.combo_multiplier = min(4, 1 + max(0, self.combo - 2))
+        pts = (o["points"] + bonus) * self.combo_multiplier
+        self.score += pts
+        self.co2_saved += o["co2"]
+        self.total_fixed += 1
+        if self.combo_multiplier > 1:
+            self.combo_display_timer = 2.0
+            self.screen_shake = min(self.screen_shake + 0.15, 0.5)
+        if self.sounds_ok:
+            self.snd_fix[min(self.combo - 1, 4)].play()
+            if self.combo_multiplier > 1:
+                self.snd_combo.play()
+        label = f"+{pts}!" if self.combo_multiplier == 1 else f"x{self.combo_multiplier} +{pts}!"
+        self.feedback.append((label, GBC_GREEN if self.combo_multiplier == 1 else GBC_YELLOW, o["rect"].centerx, o["rect"].centery - 20, now))
+        self.feedback.append((o["tip"], GBC_YELLOW, W//2, H - 60, now))
 
     def update(self):
         now = time.time()
@@ -583,6 +740,41 @@ class EcoGame:
 
         self.feedback = [(tx, c, x, y, b) for tx, c, x, y, b in self.feedback if now - b < 1.8]
 
+        # Combo decay
+        if self.combo > 0:
+            self.combo_timer += dt
+            if self.combo_timer > self.combo_window:
+                self.combo = 0
+                self.combo_multiplier = 1
+        if self.combo_display_timer > 0:
+            self.combo_display_timer -= dt
+        if self.screen_shake > 0:
+            self.screen_shake = max(0, self.screen_shake - dt * 8)
+        if self.plant_water_anim > 0:
+            self.plant_water_anim -= dt
+
+        # Recyclage spawn
+        if not self.trash_active:
+            self.trash_spawn_timer += dt
+            if self.trash_spawn_timer >= self.trash_spawn_interval:
+                self.trash_spawn_timer = 0
+                self.trash_active = True
+                self.trash_type = random.choice(["paper", "plastic"])
+                self.trash_rect.x = random.randint(100, 500)
+                self.trash_rect.y = random.randint(350, 420)
+
+        # Crises
+        if self.crisis_active:
+            self.crisis_timer += dt
+            if self.crisis_timer >= self.crisis_duration:
+                self.crisis_active = False
+                self.crisis_timer = 0
+                self.crisis_cooldown = 0
+        else:
+            self.crisis_cooldown += dt
+            if self.crisis_cooldown >= self.crisis_cooldown_max:
+                self._trigger_crisis()
+
     def handle_click(self, pos):
         if self.screen_state == "menu":
             if pygame.Rect(W//2-130, H//2+30, 260, 64).collidepoint(pos):
@@ -597,48 +789,88 @@ class EcoGame:
         for o in self._objects():
             if o["active"] and o["rect"].collidepoint(pos):
                 o["active"] = False
-                elapsed = time.time() - self.active_since.get(o["id"], time.time())
-                bonus = max(0, int(15 - elapsed))
-                pts = o["points"] + bonus
-                self.score += pts
-                self.co2_saved += o["co2"]
-                self.total_fixed += 1
-                cx = o["rect"].centerx
-                cy = o["rect"].centery - 20
-                self.feedback.append((f"+{pts}!", GBC_GREEN,  cx, cy, time.time()))
-                self.feedback.append((o["tip"],   GBC_YELLOW, W//2, H - 60, time.time()))
+                self._register_fix(o)
+
+        # Plante (salon)
+        if self.room == "salon":
+            if self.plant_rect.collidepoint(pos) and self.plant_stage < 2:
+                self.plant_stage += 1
+                self.plant_water_anim = 1.2
+                heal = 8 * self.plant_stage
+                self.planet_health = min(100, self.planet_health + heal)
+                self.score += 20 * self.plant_stage
+                self.feedback.append((f"+{20*self.plant_stage} PLANTE!", GBC_LGREEN, self.plant_rect.centerx, self.plant_rect.top - 10, time.time()))
+                if self.sounds_ok:
+                    self.snd_plant.play()
+            # Debut drag déchet
+            if self.trash_active and not self.trash_drag and self.trash_rect.collidepoint(pos):
+                self.trash_drag = True
 
         if pygame.Rect(W-210, 18, 185, 50).collidepoint(pos):
             self.room = "salon" if self.room == "kitchen" else "kitchen"
             self.screen_state = self.room
             self.room_switch_timer = 0
 
+    def handle_drag(self, pos):
+        if self.trash_drag:
+            self.trash_rect.center = pos
+
+    def handle_release(self, pos):
+        if not self.trash_drag:
+            return
+        self.trash_drag = False
+        correct = (self.trash_type == "paper"   and self.bin_paper.colliderect(self.trash_rect)) or                   (self.trash_type == "plastic"  and self.bin_plastic.colliderect(self.trash_rect))
+        if correct:
+            self.trash_active = False
+            self.trash_spawn_timer = 0
+            self.score += 40
+            self.planet_health = min(100, self.planet_health + 5)
+            self.feedback.append(("+40 RECYCLE!", GBC_CYAN, pos[0], pos[1]-20, time.time()))
+            if self.sounds_ok:
+                self.snd_recycle.play()
+        else:
+            self.trash_rect.x = random.randint(100, 500)
+            self.trash_rect.y = 400
+
     def draw(self):
-        screen.fill(GBC_DARK)
-        if self.screen_state == "menu":
-            self._draw_menu()
-        elif self.screen_state == "result":
-            self._draw_result()
-        elif self.screen_state in ("kitchen", "salon"):
-            self._draw_game()
+        if self.screen_shake > 0:
+            ox = int(random.uniform(-self.screen_shake, self.screen_shake) * 8)
+            oy = int(random.uniform(-self.screen_shake, self.screen_shake) * 8)
+            tmp = pygame.Surface((W, H))
+            tmp.fill(GBC_DARK)
+            self._draw_all(tmp)
+            screen.fill(GBC_DARK)
+            screen.blit(tmp, (ox, oy))
+        else:
+            screen.fill(GBC_DARK)
+            self._draw_all(screen)
         pygame.display.flip()
 
+    def _draw_all(self, surf):
+        if self.screen_state == "menu":
+            self._draw_menu(surf)
+        elif self.screen_state == "result":
+            self._draw_result(surf)
+        elif self.screen_state in ("kitchen", "salon"):
+            self._draw_game(surf)
+
     # ── MENU ─────────────────────────────────────────────────────────────────
-    def _draw_menu(self):
+    def _draw_menu(self, surf=None):
+        if surf is None: surf = screen
         # Fond : damier vert GBC
-        pixel_checkerboard(screen, (24, 80, 24), (32, 112, 32), 0, 0, W, H, 32)
+        pixel_checkerboard(surf, (24, 80, 24), (32, 112, 32), 0, 0, W, H, 32)
 
         # Bordure décorative
-        pygame.draw.rect(screen, GBC_YELLOW, (16, 16, W-32, H-32), 4)
-        pygame.draw.rect(screen, GBC_GREEN,  (24, 24, W-48, H-48), 2)
+        pygame.draw.rect(surf, GBC_YELLOW, (16, 16, W-32, H-32), 4)
+        pygame.draw.rect(surf, GBC_GREEN,  (24, 24, W-48, H-48), 2)
 
         # Titre bloc pixel
-        shadow_block(screen, GBC_DARK,  W//2-280, 60, 560, 80, 6)
-        pygame.draw.rect(screen, GBC_YELLOW, (W//2-280, 60, 560, 80), 3)
-        draw_text_centered_gbc(screen, "ECO-HEROS", FONT_BIG, GBC_YELLOW, W//2, 100)
+        shadow_block(surf, GBC_DARK,  W//2-280, 60, 560, 80, 6)
+        pygame.draw.rect(surf, GBC_YELLOW, (W//2-280, 60, 560, 80), 3)
+        draw_text_centered_gbc(surf, "ECO-HEROS", FONT_BIG, GBC_YELLOW, W//2, 100)
 
-        shadow_block(screen, (24, 64, 24), W//2-240, 158, 480, 44, 4)
-        draw_text_centered_gbc(screen, "Sauve la Planete !", FONT_MED, GBC_LGREEN, W//2, 180)
+        shadow_block(surf, (24, 64, 24), W//2-240, 158, 480, 44, 4)
+        draw_text_centered_gbc(surf, "Sauve la Planete !", FONT_MED, GBC_LGREEN, W//2, 180)
 
         # Instructions en blocs
         for i, line in enumerate([
@@ -646,13 +878,13 @@ class EcoGame:
             "llent de l'energie pour les eteindre !",
             "Robinet * Frigo * TV * Chargeur...",
         ]):
-            draw_text_centered_gbc(screen, line, FONT_TINY, GBC_WHITE, W//2, 240 + i * 26)
+            draw_text_centered_gbc(surf, line, FONT_TINY, GBC_WHITE, W//2, 240 + i * 26)
 
         # Bouton JOUER pixel
         btn = pygame.Rect(W//2-130, H//2+30, 260, 64)
-        shadow_block(screen, GBC_GREEN, btn.x, btn.y, btn.w, btn.h, 5)
-        pygame.draw.rect(screen, GBC_LGREEN, btn, 3)
-        draw_text_centered_gbc(screen, "> JOUER <", FONT_MED, GBC_WHITE, W//2, H//2+63)
+        shadow_block(surf, GBC_GREEN, btn.x, btn.y, btn.w, btn.h, 5)
+        pygame.draw.rect(surf, GBC_LGREEN, btn, 3)
+        draw_text_centered_gbc(surf, "> JOUER <", FONT_MED, GBC_WHITE, W//2, H//2+63)
 
         # Icônes déco qui rebondissent
         icons = [("EAU", GBC_BLUE), ("FEU", GBC_RED), ("ECO", GBC_GREEN),
@@ -660,24 +892,25 @@ class EcoGame:
         for i, (ic, col) in enumerate(icons):
             ix = 80 + i * 190
             iy = H - 90 + int(12 * math.sin(self.t * 2 + i * 1.1))
-            shadow_block(screen, GBC_DARK, ix-4, iy-4, 64, 36, 3)
-            pygame.draw.rect(screen, col, (ix-4, iy-4, 64, 36), 2)
-            draw_text_centered_gbc(screen, ic, FONT_SMALL, col, ix+28, iy+14, shadow=False)
+            shadow_block(surf, GBC_DARK, ix-4, iy-4, 64, 36, 3)
+            pygame.draw.rect(surf, col, (ix-4, iy-4, 64, 36), 2)
+            draw_text_centered_gbc(surf, ic, FONT_SMALL, col, ix+28, iy+14, shadow=False)
 
     # ── JEU ──────────────────────────────────────────────────────────────────
-    def _draw_game(self):
+    def _draw_game(self, surf=None):
+        if surf is None: surf = screen
         # Fond GBC room frame
         room_rect = pygame.Rect(55, 90, 880, 515)
-        pygame.draw.rect(screen, GBC_BLACK, (room_rect.x+4, room_rect.y+4, room_rect.w, room_rect.h))
-        pygame.draw.rect(screen, GBC_DARK,  room_rect)
-        pygame.draw.rect(screen, GBC_YELLOW, room_rect, 3)
+        pygame.draw.rect(surf, GBC_BLACK, (room_rect.x+4, room_rect.y+4, room_rect.w, room_rect.h))
+        pygame.draw.rect(surf, GBC_DARK,  room_rect)
+        pygame.draw.rect(surf, GBC_YELLOW, room_rect, 3)
 
         if self.room == "kitchen":
             draw_kitchen(screen, self.objects_k, self.t)
         else:
             draw_salon(screen, self.objects_s, self.t)
 
-        self._draw_hud(960)
+        self._draw_hud(960, surf)
 
         # Feedbacks flottants
         now = time.time()
@@ -687,84 +920,191 @@ class EcoGame:
             if len(txt) <= 6:
                 lbl = FONT_MED.render(txt, True, col)
                 s   = FONT_MED.render(txt, True, GBC_BLACK)
-                screen.blit(s,   s.get_rect(center=(x+2, fy2+2)))
-                screen.blit(lbl, lbl.get_rect(center=(x, fy2)))
+                surf.blit(s,   s.get_rect(center=(x+2, fy2+2)))
+                surf.blit(lbl, lbl.get_rect(center=(x, fy2)))
             else:
                 if age < 1.8:
                     tip_w = W - 130
-                    shadow_block(screen, GBC_DARK, 65, H-72, tip_w, 40, 3)
-                    pygame.draw.rect(screen, GBC_YELLOW, (65, H-72, tip_w, 40), 2)
-                    draw_text_centered_gbc(screen, txt[:60], FONT_TINY, col, W//2, H-52, shadow=False)
+                    shadow_block(surf, GBC_DARK, 65, H-72, tip_w, 40, 3)
+                    pygame.draw.rect(surf, GBC_YELLOW, (65, H-72, tip_w, 40), 2)
+                    draw_text_centered_gbc(surf, txt[:60], FONT_TINY, col, W//2, H-52, shadow=False)
 
-        # Bouton changer de pièce
+        # ── Plante & recyclage (salon) ────────────────────────────────────────
+        if self.room == "salon":
+            self._draw_plant(surf)
+            self._draw_recycling(surf)
+
+        # ── Overlay crise ─────────────────────────────────────────────────────
+        if self.crisis_active:
+            self._draw_crisis_overlay(surf)
+
+        # ── Combo display ─────────────────────────────────────────────────────
+        if self.combo_display_timer > 0 and self.combo_multiplier > 1:
+            self._draw_combo(surf)
+
+        # Bouton changer de pièce – alerte si l'autre pièce a des objets actifs
         other = "SALON" if self.room == "kitchen" else "CUISINE"
-        shadow_block(screen, GBC_BLUE, W-210, 18, 185, 50, 4)
-        pygame.draw.rect(screen, GBC_LBLUE, (W-210, 18, 185, 50), 2)
-        draw_text_centered_gbc(screen, other, FONT_SMALL, GBC_WHITE, W-117, 43, shadow=False)
+        other_objs = self.objects_s if self.room == "kitchen" else self.objects_k
+        other_active = [o for o in other_objs if o["active"]]
+        # Couleur du bouton : rouge clignotant si gaspillage dans l'autre pièce
+        if other_active and int(self.t * 4) % 2 == 0:
+            btn_col, btn_border = GBC_RED, GBC_LRED
+        elif other_active:
+            btn_col, btn_border = (160, 16, 16), GBC_RED
+        else:
+            btn_col, btn_border = GBC_BLUE, GBC_LBLUE
+        shadow_block(surf, btn_col, W-210, 18, 185, 50, 4)
+        pygame.draw.rect(surf, btn_border, (W-210, 18, 185, 50), 2)
+        draw_text_centered_gbc(surf, other, FONT_SMALL, GBC_WHITE, W-117, 33, shadow=False)
+        if other_active:
+            # Nombre d'objets actifs dans l'autre pièce
+            count_txt = f"! {len(other_active)} ALERT !"
+            draw_text_centered_gbc(surf, count_txt, FONT_TINY, GBC_LYELLOW, W-117, 52, shadow=False)
 
         # Nom de pièce
         room_label = "CUISINE" if self.room == "kitchen" else "SALON"
-        shadow_block(screen, GBC_DARK, 62, 62, 140, 26, 3)
-        draw_text_gbc(screen, room_label, FONT_SMALL, GBC_YELLOW, 68, 65)
+        shadow_block(surf, GBC_DARK, 62, 62, 140, 26, 3)
+        draw_text_gbc(surf, room_label, FONT_SMALL, GBC_YELLOW, 68, 65)
 
     # ── HUD GBC ──────────────────────────────────────────────────────────────
-    def _draw_hud(self, x):
+    def _draw_plant(self, surf):
+        px2, py2 = self.plant_rect.x, self.plant_rect.y
+        pxb(surf, GBC_LORNG,  GBC_BLACK, px2+10, py2+56, 36, 24, 2)
+        pxb(surf, GBC_ORANGE, GBC_BLACK, px2+6,  py2+52, 44, 8,  2)
+        pygame.draw.rect(surf, GBC_GREEN, (px2+26, py2+20, 4, 36))
+        fol = GBC_GRAY if self.plant_stage == 0 else (128, 180, 56) if self.plant_stage == 1 else GBC_LGREEN
+        pygame.draw.polygon(surf, fol, [(px2+28,py2+40),(px2+8,py2+28),(px2+16,py2+20)])
+        pygame.draw.polygon(surf, GBC_BLACK, [(px2+28,py2+40),(px2+8,py2+28),(px2+16,py2+20)], 1)
+        pygame.draw.polygon(surf, fol, [(px2+28,py2+32),(px2+48,py2+20),(px2+40,py2+12)])
+        pygame.draw.polygon(surf, GBC_BLACK, [(px2+28,py2+32),(px2+48,py2+20),(px2+40,py2+12)], 1)
+        pygame.draw.polygon(surf, fol, [(px2+28,py2+20),(px2+18,py2+4),(px2+38,py2+4)])
+        pygame.draw.polygon(surf, GBC_BLACK, [(px2+28,py2+20),(px2+18,py2+4),(px2+38,py2+4)], 1)
+        if self.plant_water_anim > 0:
+            for i in range(3):
+                wy = py2 + 10 + i*14 + int(self.t*10)%8
+                pygame.draw.rect(surf, GBC_LBLUE, (px2+20+i*6, wy, 6, 8))
+        if self.plant_stage < 2 and int(self.t * 2) % 2 == 0:
+            shadow_block(surf, GBC_GREEN, px2-8, py2-22, 72, 16, 2)
+            draw_text_centered_gbc(surf, "ARROSE!", FONT_TINY, GBC_WHITE, px2+28, py2-14, shadow=False)
+
+    def _draw_recycling(self, surf):
+        # 1. Dessiner le déchet cliquable
+        if self.trash_active:
+            rx, ry = self.trash_rect.x, self.trash_rect.y
+
+            # Afficher l'image correspondante
+            if self.trash_type == "paper" and IMG_DECHET_PAPIER:
+                surf.blit(IMG_DECHET_PAPIER, (rx, ry))
+            elif self.trash_type == "plastic" and IMG_DECHET_PLASTIQUE:
+                surf.blit(IMG_DECHET_PLASTIQUE, (rx, ry))
+            else:
+                # Secours si l'image n'est pas trouvée (bloc bleu ou jaune)
+                col = GBC_LBLUE if self.trash_type == "paper" else GBC_LYELLOW
+                pxb(surf, col, GBC_BLACK, rx, ry, 40, 40, 2)
+                draw_text_centered_gbc(surf, "PAP" if self.trash_type=="paper" else "PLA", FONT_TINY, GBC_BLACK, rx+20, ry+20, shadow=False)
+
+            # Texte d'aide clignotant
+            if int(self.t*3)%2==0:
+                shadow_block(surf, GBC_DARK, rx-4, ry-22, 80, 16, 2)
+                draw_text_centered_gbc(surf, "GLISSE!", FONT_TINY, GBC_WHITE, rx+20, ry-14, shadow=False)
+
+        # 2. Dessiner les deux poubelles
+        bx, by = self.bin_paper.x, self.bin_paper.y
+        if IMG_POUBELLE_PAPIER:
+            surf.blit(IMG_POUBELLE_PAPIER, (bx, by))
+        else:
+            # Secours si image absente
+            pxb(surf, GBC_BLUE, GBC_BLACK, bx, by, 56, 64, 2)
+            draw_text_centered_gbc(surf, "PAP", FONT_TINY, GBC_WHITE, bx+28, by+32, shadow=False)
+
+        yx, yy = self.bin_plastic.x, self.bin_plastic.y
+        if IMG_POUBELLE_PLASTIQUE:
+            surf.blit(IMG_POUBELLE_PLASTIQUE, (yx, yy))
+        else:
+            # Secours si image absente
+            pxb(surf, GBC_YELLOW, GBC_BLACK, yx, yy, 56, 64, 2)
+            draw_text_centered_gbc(surf, "PLA", FONT_TINY, GBC_BLACK, yx+28, yy+32, shadow=False)
+
+    def _draw_crisis_overlay(self, surf):
+        remaining = self.crisis_duration - self.crisis_timer
+        if int(self.t * 6) % 2 == 0:
+            pygame.draw.rect(surf, GBC_RED, (60, 95, 875, 518), 5)
+        label = "! PIC DE CONSOMMATION !" if self.crisis_type == "pic" else "! CANICULE !"
+        sub   = f"ETEINS TOUT ! {remaining:.0f}s" if self.crisis_type == "pic" else f"REFERME LE FRIGO ! {remaining:.0f}s"
+        col   = GBC_RED if self.crisis_type == "pic" else GBC_ORANGE
+        shadow_block(surf, GBC_DARK, 200, 102, 540, 44, 4)
+        pygame.draw.rect(surf, col, (200, 102, 540, 44), 3)
+        draw_text_centered_gbc(surf, label, FONT_SMALL, col,      W//2, 118, shadow=False)
+        draw_text_centered_gbc(surf, sub,   FONT_TINY,  GBC_WHITE, W//2, 134, shadow=False)
+        bar_w = int(540 * remaining / self.crisis_duration)
+        pygame.draw.rect(surf, GBC_DARK, (200, 146, 540, 8))
+        pygame.draw.rect(surf, col,      (200, 146, bar_w, 8))
+
+    def _draw_combo(self, surf):
+        cy = int(H//2 - 60 - (2.0 - self.combo_display_timer) * 20)
+        shadow_block(surf, GBC_DARK, W//2-110, cy-30, 220, 60, 5)
+        pygame.draw.rect(surf, GBC_YELLOW, (W//2-110, cy-30, 220, 60), 3)
+        draw_text_centered_gbc(surf, f"x{self.combo_multiplier}  ECO-FEVER!", FONT_MED, GBC_YELLOW, W//2, cy, shadow=False)
+        draw_text_centered_gbc(surf, f"COMBO {self.combo}", FONT_TINY, GBC_LGREEN, W//2, cy+20, shadow=False)
+
+    def _draw_hud(self, x, surf=None):
+        if surf is None: surf = screen
         # Panneau principal
-        shadow_block(screen, (24, 28, 40), x-8, 88, 318, 548, 5)
-        pygame.draw.rect(screen, GBC_YELLOW, (x-8, 88, 318, 548), 3)
+        shadow_block(surf, (24, 28, 40), x-8, 88, 318, 548, 5)
+        pygame.draw.rect(surf, GBC_YELLOW, (x-8, 88, 318, 548), 3)
 
         # Titre HUD
-        shadow_block(screen, GBC_DARK, x, 96, 302, 30, 3)
-        draw_text_centered_gbc(screen, "-- STATS --", FONT_SMALL, GBC_YELLOW, x+151, 111)
+        shadow_block(surf, GBC_DARK, x, 96, 302, 30, 3)
+        draw_text_centered_gbc(surf, "-- STATS --", FONT_SMALL, GBC_YELLOW, x+151, 111)
 
         # Score
-        pygame.draw.rect(screen, GBC_BLACK, (x, 134, 302, 58))
-        pygame.draw.rect(screen, GBC_YELLOW,(x, 134, 302, 58), 2)
-        draw_text_centered_gbc(screen, "SCORE", FONT_TINY, GBC_LGRAY, x+151, 148)
-        draw_text_centered_gbc(screen, str(self.score), FONT_BIG, GBC_YELLOW, x+151, 172)
+        pygame.draw.rect(surf, GBC_BLACK, (x, 134, 302, 58))
+        pygame.draw.rect(surf, GBC_YELLOW,(x, 134, 302, 58), 2)
+        draw_text_centered_gbc(surf, "SCORE", FONT_TINY, GBC_LGRAY, x+151, 148)
+        draw_text_centered_gbc(surf, str(self.score), FONT_BIG, GBC_YELLOW, x+151, 172)
 
         # Temps
         t_col = GBC_RED if self.time_left < 20 else GBC_LGREEN
-        pygame.draw.rect(screen, GBC_BLACK, (x, 200, 302, 58))
-        pygame.draw.rect(screen, t_col,     (x, 200, 302, 58), 2)
-        draw_text_centered_gbc(screen, "TEMPS", FONT_TINY, GBC_LGRAY, x+151, 214)
+        pygame.draw.rect(surf, GBC_BLACK, (x, 200, 302, 58))
+        pygame.draw.rect(surf, t_col,     (x, 200, 302, 58), 2)
+        draw_text_centered_gbc(surf, "TEMPS", FONT_TINY, GBC_LGRAY, x+151, 214)
         mins = int(self.time_left) // 60
         secs = int(self.time_left) % 60
-        draw_text_centered_gbc(screen, f"{mins}:{secs:02d}", FONT_BIG, t_col, x+151, 238)
+        draw_text_centered_gbc(surf, f"{mins}:{secs:02d}", FONT_BIG, t_col, x+151, 238)
 
         # Barre santé planète
-        pygame.draw.rect(screen, GBC_BLACK, (x, 268, 302, 50))
-        pygame.draw.rect(screen, GBC_LGRAY, (x, 268, 302, 50), 2)
-        draw_text_centered_gbc(screen, "SANTE PLANETE", FONT_TINY, GBC_LGRAY, x+151, 280)
+        pygame.draw.rect(surf, GBC_BLACK, (x, 268, 302, 50))
+        pygame.draw.rect(surf, GBC_LGRAY, (x, 268, 302, 50), 2)
+        draw_text_centered_gbc(surf, "SANTE PLANETE", FONT_TINY, GBC_LGRAY, x+151, 280)
         hp = max(0, int(self.planet_health))
         # Barre GBC = blocs de 8px
         bar_total = 290
         bar_filled = int(bar_total * hp / 100)
         bar_c = GBC_GREEN if hp > 60 else GBC_YELLOW if hp > 30 else GBC_RED
-        pygame.draw.rect(screen, GBC_DARK,  (x+6, 290, bar_total, 16))
+        pygame.draw.rect(surf, GBC_DARK,  (x+6, 290, bar_total, 16))
         if bar_filled > 0:
             # Blocs de 8px
             for bx in range(0, bar_filled, 10):
                 bw = min(8, bar_filled - bx)
-                pygame.draw.rect(screen, bar_c, (x+6+bx, 290, bw, 16))
-        draw_text_centered_gbc(screen, f"{hp}%", FONT_TINY, GBC_WHITE, x+151, 298)
+                pygame.draw.rect(surf, bar_c, (x+6+bx, 290, bw, 16))
+        draw_text_centered_gbc(surf, f"{hp}%", FONT_TINY, GBC_WHITE, x+151, 298)
 
         # CO2 économisé
-        pygame.draw.rect(screen, GBC_BLACK, (x, 326, 302, 50))
-        pygame.draw.rect(screen, GBC_GREEN, (x, 326, 302, 50), 2)
-        draw_text_centered_gbc(screen, "CO2 ECONOMISE", FONT_TINY, GBC_LGRAY, x+151, 338)
-        draw_text_centered_gbc(screen, f"{self.co2_saved:.1f}g", FONT_MED, GBC_LGREEN, x+151, 358)
+        pygame.draw.rect(surf, GBC_BLACK, (x, 326, 302, 50))
+        pygame.draw.rect(surf, GBC_GREEN, (x, 326, 302, 50), 2)
+        draw_text_centered_gbc(surf, "CO2 ECONOMISE", FONT_TINY, GBC_LGRAY, x+151, 338)
+        draw_text_centered_gbc(surf, f"{self.co2_saved:.1f}g", FONT_MED, GBC_LGREEN, x+151, 358)
 
         # Actions corrigées
-        pygame.draw.rect(screen, GBC_BLACK, (x, 384, 302, 50))
-        pygame.draw.rect(screen, GBC_GREEN, (x, 384, 302, 50), 2)
-        draw_text_centered_gbc(screen, "ACTIONS OK", FONT_TINY, GBC_LGRAY, x+151, 396)
-        draw_text_centered_gbc(screen, str(self.total_fixed), FONT_BIG, GBC_GREEN, x+151, 418)
+        pygame.draw.rect(surf, GBC_BLACK, (x, 384, 302, 50))
+        pygame.draw.rect(surf, GBC_GREEN, (x, 384, 302, 50), 2)
+        draw_text_centered_gbc(surf, "ACTIONS OK", FONT_TINY, GBC_LGRAY, x+151, 396)
+        draw_text_centered_gbc(surf, str(self.total_fixed), FONT_BIG, GBC_GREEN, x+151, 418)
 
         # Liste objets actifs
-        pygame.draw.rect(screen, GBC_BLACK, (x, 442, 302, 186))
-        pygame.draw.rect(screen, GBC_RED,   (x, 442, 302, 186), 2)
-        draw_text_centered_gbc(screen, "! A CORRIGER !", FONT_TINY, GBC_RED, x+151, 454)
+        pygame.draw.rect(surf, GBC_BLACK, (x, 442, 302, 186))
+        pygame.draw.rect(surf, GBC_RED,   (x, 442, 302, 186), 2)
+        draw_text_centered_gbc(surf, "! A CORRIGER !", FONT_TINY, GBC_RED, x+151, 454)
         active_all = [o for o in self.objects_k + self.objects_s if o["active"]]
         emoji_map = {"robinet": "EAU", "frigo": "FRD", "lampe": "LMP",
                      "four": "FEU", "micro_ondes": "MIC", "tv": "TV ",
@@ -772,22 +1112,23 @@ class EcoGame:
         for i, o in enumerate(active_all[:6]):
             eid = emoji_map.get(o["id"], "???")
             col = GBC_RED if int(self.t*3)%2==0 else GBC_LRED
-            shadow_block(screen, GBC_DARK, x+4, 466+i*26, 294, 22, 2)
-            draw_text_gbc(screen, f"[{eid}] {o['label'][:22]}", FONT_TINY, col, x+8, 468+i*26)
+            shadow_block(surf, GBC_DARK, x+4, 466+i*26, 294, 22, 2)
+            draw_text_gbc(surf, f"[{eid}] {o['label'][:22]}", FONT_TINY, col, x+8, 468+i*26)
 
     # ── RÉSULTAT ─────────────────────────────────────────────────────────────
-    def _draw_result(self):
-        pixel_checkerboard(screen, (16, 32, 56), (24, 48, 80), 0, 0, W, H, 32)
-        pygame.draw.rect(screen, GBC_YELLOW, (16, 16, W-32, H-32), 4)
+    def _draw_result(self, surf=None):
+        if surf is None: surf = screen
+        pixel_checkerboard(surf, (16, 32, 56), (24, 48, 80), 0, 0, W, H, 32)
+        pygame.draw.rect(surf, GBC_YELLOW, (16, 16, W-32, H-32), 4)
 
         medal = "OR" if self.score >= 400 else "ARG" if self.score >= 200 else "ECO"
-        shadow_block(screen, GBC_DARK, W//2-240, 40, 480, 72, 5)
-        pygame.draw.rect(screen, GBC_YELLOW, (W//2-240, 40, 480, 72), 3)
-        draw_text_centered_gbc(screen, f"[{medal}] RESULTAT [{medal}]", FONT_MED, GBC_YELLOW, W//2, 77)
+        shadow_block(surf, GBC_DARK, W//2-240, 40, 480, 72, 5)
+        pygame.draw.rect(surf, GBC_YELLOW, (W//2-240, 40, 480, 72), 3)
+        draw_text_centered_gbc(surf, f"[{medal}] RESULTAT [{medal}]", FONT_MED, GBC_YELLOW, W//2, 77)
 
         # Carte stats
-        shadow_block(screen, (16, 20, 36), W//2-300, 130, 600, 370, 6)
-        pygame.draw.rect(screen, GBC_YELLOW, (W//2-300, 130, 600, 370), 3)
+        shadow_block(surf, (16, 20, 36), W//2-300, 130, 600, 370, 6)
+        pygame.draw.rect(surf, GBC_YELLOW, (W//2-300, 130, 600, 370), 3)
 
         stats = [
             ("SCORE FINAL",    str(self.score),               GBC_YELLOW),
@@ -798,10 +1139,10 @@ class EcoGame:
         ]
         for i, (lbl, val, col) in enumerate(stats):
             y = 150 + i * 80
-            pygame.draw.rect(screen, GBC_BLACK, (W//2-288, y, 576, 70))
-            pygame.draw.rect(screen, col,        (W//2-288, y, 576, 70), 2)
-            draw_text_centered_gbc(screen, lbl, FONT_TINY, GBC_LGRAY, W//2, y+14)
-            draw_text_centered_gbc(screen, val, FONT_MED,  col,       W//2, y+44)
+            pygame.draw.rect(surf, GBC_BLACK, (W//2-288, y, 576, 70))
+            pygame.draw.rect(surf, col,        (W//2-288, y, 576, 70), 2)
+            draw_text_centered_gbc(surf, lbl, FONT_TINY, GBC_LGRAY, W//2, y+14)
+            draw_text_centered_gbc(surf, val, FONT_MED,  col,       W//2, y+44)
 
         if self.planet_health > 75:
             msg = "BRAVO ! TU ES UN ECO-HEROS !"
@@ -809,13 +1150,13 @@ class EcoGame:
             msg = "BIEN JOUE ! CONTINUE !"
         else:
             msg = "LA TERRE A BESOIN DE TOI !"
-        draw_text_centered_gbc(screen, msg, FONT_SMALL, GBC_WHITE, W//2, 530)
+        draw_text_centered_gbc(surf, msg, FONT_SMALL, GBC_WHITE, W//2, 530)
 
         # Bouton rejouer
         btn = pygame.Rect(W//2-130, H-110, 260, 58)
-        shadow_block(screen, GBC_GREEN, btn.x, btn.y, btn.w, btn.h, 5)
-        pygame.draw.rect(screen, GBC_LGREEN, btn, 3)
-        draw_text_centered_gbc(screen, "> REJOUER <", FONT_MED, GBC_WHITE, W//2, H-81)
+        shadow_block(surf, GBC_GREEN, btn.x, btn.y, btn.w, btn.h, 5)
+        pygame.draw.rect(surf, GBC_LGREEN, btn, 3)
+        draw_text_centered_gbc(surf, "> REJOUER <", FONT_MED, GBC_WHITE, W//2, H-81)
 
 
 # ── Main ─────────────────────────────────────────────────────────────────────
@@ -827,6 +1168,10 @@ def main():
                 pygame.quit(); sys.exit()
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 game.handle_click(event.pos)
+            if event.type == pygame.MOUSEMOTION:
+                game.handle_drag(event.pos)
+            if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+                game.handle_release(event.pos)
         game.update()
         game.draw()
         clock.tick(FPS)
