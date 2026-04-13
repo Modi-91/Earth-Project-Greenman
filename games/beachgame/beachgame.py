@@ -1,7 +1,7 @@
 import pygame
 import random
 import math
-from codecarbon import EmissionsTracker  # importation de librairie
+from codecarbon import EmissionsTracker  
 from beachgame_functions import (
     background, player_movements, draw_thrower,
     create_trash, update_trash, draw_trash,
