@@ -1,7 +1,6 @@
 import pygame
 import random
-import math
-from codecarbon import EmissionsTracker  
+import math  
 from beachgame_functions import (
     background, player_movements, draw_thrower,
     create_trash, update_trash, draw_trash,
@@ -39,8 +38,7 @@ def reset_game():
 state = reset_game()
 thrower_x, thrower_y = 50, 195
 
-tracker = EmissionsTracker()
-tracker.start()
+
 try:
     running = True
     while running:
@@ -136,8 +134,5 @@ try:
             draw_end_screen(screen, state['score'], font_big, font_small)
 
         pygame.display.flip()
-finally:
-    tracker.stop()
-
 pygame.quit()
 
