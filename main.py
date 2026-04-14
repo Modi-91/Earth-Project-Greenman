@@ -6,6 +6,7 @@ Lance la carte monde (menu des niveaux) ou quitte.
 import pygame
 import sys
 import os
+from codecarbon import EmissionsTracker
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -96,4 +97,7 @@ def main():
 
 
 if __name__ == "__main__":
+    tracker = EmissionsTracker()
+    tracker.start()
     main()
+    tracker.stop()
