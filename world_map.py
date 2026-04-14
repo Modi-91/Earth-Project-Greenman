@@ -153,7 +153,7 @@ BEACONS = [
         "name":   "Waste Sorting",
         "tile":   (22, 29),        # South-West
         "color":  (220, 30,  30),
-        "script": os.path.join(HERE, "games", "tri-dechet", "game_ethan.py"),
+        "script": os.path.join(HERE, "games", "tri-dechet", "tri-dechet.py"),
         "key":    "ENTER",
     },
 ]

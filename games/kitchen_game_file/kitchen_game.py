@@ -58,8 +58,11 @@ screen = pygame.display.set_mode((W, H))
 pygame.display.set_caption("GREENMAN – Save the Planet!")
 clock = pygame.time.Clock()
 
+import os
+HERE = os.path.dirname(os.path.abspath(__file__))
+
 try:
-    TABLEAU_IMG = pygame.image.load(r"C:\Users\larsb\Desktop\laitère.jpg")
+    TABLEAU_IMG = pygame.image.load(os.path.join(HERE, "laitère.jpg"))
     TABLEAU_IMG = pygame.transform.scale(TABLEAU_IMG, (134, 124))
     print("Milk carton loaded OK")
 except Exception as e:
@@ -67,7 +70,7 @@ except Exception as e:
     TABLEAU_IMG = None
 
 try:
-    TABLEAU_IMG2 = pygame.image.load(r"C:\Users\larsb\Desktop\tungtung.jpg")
+    TABLEAU_IMG2 = pygame.image.load(os.path.join(HERE, "tungtung.jpg"))
     TABLEAU_IMG2 = pygame.transform.scale(TABLEAU_IMG2, (134, 124))
     print("TungTung loaded OK")
 except Exception as e:
@@ -77,16 +80,16 @@ except Exception as e:
 # ── LOADING RECYCLING IMAGES ─────────────────────────────────────
 try:
     # Using .convert_alpha() keeps the PNG transparency
-    IMG_DECHET_PAPIER = pygame.image.load(r"C:\Users\larsb\Desktop\dechet_papier.jpg").convert_alpha()
+    IMG_DECHET_PAPIER = pygame.image.load(os.path.join(HERE, "dechet_papier.jpg")).convert_alpha()
     IMG_DECHET_PAPIER = pygame.transform.scale(IMG_DECHET_PAPIER, (40, 40)) # Collision size
 
-    IMG_DECHET_PLASTIQUE = pygame.image.load(r"C:\Users\larsb\Desktop\dechet_plastique.jpg").convert_alpha()
+    IMG_DECHET_PLASTIQUE = pygame.image.load(os.path.join(HERE, "dechet_plastique.jpg")).convert_alpha()
     IMG_DECHET_PLASTIQUE = pygame.transform.scale(IMG_DECHET_PLASTIQUE, (40, 40))
 
-    IMG_POUBELLE_PAPIER = pygame.image.load(r"C:\Users\larsb\Desktop\poubelle_jaune.jpg").convert_alpha()
+    IMG_POUBELLE_PAPIER = pygame.image.load(os.path.join(HERE, "poubelle_jaune.jpg")).convert_alpha()
     IMG_POUBELLE_PAPIER = pygame.transform.scale(IMG_POUBELLE_PAPIER, (56, 64))
 
-    IMG_POUBELLE_PLASTIQUE = pygame.image.load(r"C:\Users\larsb\Desktop\poubelle_bleue.jpg").convert_alpha()
+    IMG_POUBELLE_PLASTIQUE = pygame.image.load(os.path.join(HERE, "poubelle_bleue.jpg")).convert_alpha()
     IMG_POUBELLE_PLASTIQUE = pygame.transform.scale(IMG_POUBELLE_PLASTIQUE, (56, 64))
     print("Recycling images loaded OK")
 except Exception as e:
