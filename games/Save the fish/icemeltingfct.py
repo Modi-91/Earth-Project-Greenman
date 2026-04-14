@@ -241,7 +241,7 @@ def check_game_over(screen, assets, player, score, fish_collected):
 
 def check_win(screen, assets, score, fish_collected):
     if fish_collected < WIN_FISH_COUNT: return False
-    _draw_overlay(screen, VICTORY_IMG, score, fish_collected, "Press R to play again")
+    _draw_overlay(screen, VICTORY_IMG, score, fish_collected, "Press R to play again or M for Map")
     return True
 
 def main_game_loop():
@@ -260,6 +260,8 @@ def main_game_loop():
             if event.type == pygame.QUIT: pygame.quit(); sys.exit()
             if event.type == pygame.KEYDOWN and event.key == pygame.K_r and (game_over or game_won):
                 main_game_loop(); return
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_m and (game_over or game_won):
+                pygame.quit(); sys.exit(42 if game_won else 0)
 
         if game_over or game_won: clock.tick(FPS); continue
 

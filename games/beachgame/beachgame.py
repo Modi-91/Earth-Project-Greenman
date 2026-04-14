@@ -144,4 +144,5 @@ while running:
 
     pygame.display.flip()
 pygame.quit()
-
+import sys
+sys.exit(42 if state['score'] >= 5 else 0)

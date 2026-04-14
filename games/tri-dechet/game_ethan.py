@@ -1,664 +1,654 @@
-# =============================================================================
-# JEU : TRI DES DECHETS
-# =============================================================================
-# Concept : Des déchets tombent du haut de l'écran.
-#           Le joueur déplace une poubelle (gauche/droite) pour les attraper.
-#           La vitesse augmente au fil du temps.
-#           Score +1 si attrapé, -1 si raté.
-# Contrôles : Flèche gauche / droite   OU   A / D
-# =============================================================================
-
-import pygame   # Bibliothèque pour créer le jeu (fenêtre, images, sons)
-import random   # Pour choisir aléatoirement quel déchet tombe et où
-import sys      # Pour quitter proprement le programme
+import pygame   
+import random   
+import sys      
 
 # -----------------------------------------------------------------------------
-# INITIALISATION DE PYGAME
+# INITIALISATION OF PYGAME
 # -----------------------------------------------------------------------------
-pygame.init()  # Démarre tous les modules de pygame (affichage, événements…)
+pygame.init()  # Initialize all pygame modules (display, events…)
 
-# --- Dimensions de la fenêtre ---
-LARGEUR  = 600  # Largeur en pixels
-HAUTEUR  = 800  # Hauteur en pixels
+# --- Dimensions of the window ---
+WIDTH  = 600  # Width in pixels
+HEIGHT  = 800  # Height in pixels
 
-# --- Création de la fenêtre ---
-ecran = pygame.display.set_mode((LARGEUR, HAUTEUR))
-pygame.display.set_caption("♻ Jeu de tri des déchets")  # Titre de la fenêtre
+# --- Creation of the window ---
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("♻ Jeu de tri des déchets")  
 
-# --- Horloge pour limiter la vitesse du jeu ---
-horloge = pygame.time.Clock()
-FPS = 60  # Images par seconde (60 = animation fluide)
-
-# =============================================================================
-# COULEURS  (format RGB : Rouge, Vert, Bleu — valeurs entre 0 et 255)
-# =============================================================================
-BLANC      = (255, 255, 255)
-NOIR       = (0,   0,   0)
-GRIS_FOND  = (30,  30,  50)   # Fond sombre bleuté
-GRIS_CLAIR = (180, 180, 200)
-VERT       = (80,  200, 120)  # Couleur du score positif
-ROUGE      = (220, 80,  80)   # Couleur du score négatif
-JAUNE      = (255, 220, 50)   # Titre / mise en valeur
-BLEU_CIEL  = (100, 180, 255)
+# --- Clock to limit the speed of the game ---
+clock = pygame.time.Clock()
+FPS = 60  # Images per second (60 = smooth animation)
 
 # =============================================================================
-# DONNÉES DES DÉCHETS
+# COLORS  (format RGB : Red, Green, Blue — values between 0 and 255)
 # =============================================================================
-# Chaque déchet est défini par :
-#   "nom"    : ce qu'on affiche
-#   "emoji"  : le caractère affiché sur l'objet tombant
-#   "couleur": couleur du bloc
-DECHETS = [
-    {"nom": "Pomme",    "emoji": "🍎", "couleur": (220, 60,  60 )},
-    {"nom": "Plastique","emoji": "🍶", "couleur": (80,  160, 220)},
-    {"nom": "Journal",  "emoji": "📰", "couleur": (200, 180, 100)},
-    {"nom": "Pile",     "emoji": "🔋", "couleur": (100, 200, 80 )},
-    {"nom": "Chewing",  "emoji": "🍬", "couleur": (220, 100, 200)},
+WHITE      = (255, 255, 255)
+BLACK       = (0,   0,   0)
+BG_GRAY  = (30,  30,  50)   # Dark blue background
+LIGHT_GRAY = (180, 180, 200)
+GREEN       = (80,  200, 120)  # Positive score color
+RED      = (220, 80,  80)   # Negative score color
+YELLOW      = (255, 220, 50)   # Title / highlight
+SKY_BLUE  = (100, 180, 255)
+
+# =============================================================================
+# DATA OF TRASH
+# =============================================================================
+# Each trash is defined by :
+#   "name"    : what we display
+#   "emoji"  : the character displayed on the falling object
+#   "color": color of the block
+TRASH_LIST = [
+    {"name": "Apple",    "emoji": "🍎", "color": (220, 60,  60 )},
+    {"name": "Plastic","emoji": "🍶", "color": (80,  160, 220)},
+    {"name": "Newspaper",  "emoji": "📰", "color": (200, 180, 100)},
+    {"name": "Battery",     "emoji": "🔋", "color": (100, 200, 80 )},
+    {"name": "Chewing",  "emoji": "🍬", "color": (220, 100, 200)},
 ]
 
-# Objets NON recyclables : à éviter ! (-3 points si attrapés)
-# Taux d'apparition : 15% des nouveaux objets spawned
+# Non-recyclable objects : to avoid ! (-3 points if caught)
+# Appearance rate : 15% of new objects spawned
 NON_RECYCLABLES = [
-    {"nom": "Déchet nucléaire", "emoji": "☢️",  "couleur": (180, 50,  50 )},
-    {"nom": "Seringue",         "emoji": "💉",  "couleur": (160, 40,  40 )},
-    {"nom": "Crâne",            "emoji": "💀",  "couleur": (140, 30,  30 )},
+    {"name": "Nuclear waste", "emoji": "☢️",  "color": (180, 50,  50 )},
+    {"name": "Syringe",         "emoji": "💉",  "color": (160, 40,  40 )},
+    {"name": "Skull",            "emoji": "💀",  "color": (140, 30,  30 )},
 ]
-TAUX_NON_RECYCLABLE = 0.15  # 15% de chance d'apparition
+NON_RECYCLABLE_RATE = 0.15  # 15% chance of appearance
 
 # =============================================================================
-# CLASSE : Dechet  (représente un objet recyclable qui tombe)
+# CLASS : Trash  (represents a recyclable object that falls)
 # =============================================================================
-class Dechet:
+class Trash:
     """
     Un déchet est un bloc carré qui tombe verticalement.
-    Il a une position (x, y), une taille et une vitesse de chute.
+    Il a une position (x, y), une taille et une speed de chute.
     """
 
-    TAILLE = 55  # Taille du carré en pixels (largeur = hauteur)
+    SIZE = 55  # Size of the square in pixels (width = height)
 
-    def __init__(self, vitesse):
+    def __init__(self, speed):
         """
-        Crée un nouveau déchet recyclable à une position horizontale aléatoire,
-        tout en haut de l'écran.
+        Creates a new recyclable trash at a random horizontal position,
+        at the top of the screen.
 
         Paramètre :
-            vitesse (float) : à quelle vitesse l'objet tombe (pixels/frame)
+            speed (float) : how fast the object falls (pixels/frame)
         """
-        # Choisit aléatoirement un type de déchet dans la liste
-        self.info = random.choice(DECHETS)
-        self.toxique = False  # Déchet recyclable : pas de pénalité
+        # Randomly chooses a type of trash from the list
+        self.info = random.choice(TRASH_LIST)
+        self.toxic = False  # Recyclable trash : no penalty
 
-        # Position horizontale aléatoire, en restant dans la fenêtre
-        self.x = random.randint(0, LARGEUR - self.TAILLE)
-        self.y = -self.TAILLE  # On part de juste au-dessus de l'écran
+        # Random horizontal position, staying within the window
+        self.x = random.randint(0, WIDTH - self.SIZE)
+        self.y = -self.SIZE  # Starts from just above the screen
 
-        self.vitesse = vitesse  # Vitesse de chute (augmente au fil du temps)
+        self.speed = speed  # Speed of fall (increases over time)
 
-        # Police pour afficher l'emoji sur le déchet
-        self.police_emoji = pygame.font.SysFont("Segoe UI Emoji", 36)
+        # Font to display the emoji on the trash
+        self.font_emoji = pygame.font.SysFont("Segoe UI Emoji", 36)
 
-    def mettre_a_jour(self):
+    def update(self):
         """
-        Fait tomber le déchet : on ajoute la vitesse à y
-        (y augmente vers le bas en pygame).
+        Makes the trash fall : we add the speed to y
+        (y increases downwards in pygame).
         """
-        self.y += self.vitesse
+        self.y += self.speed
 
-    def est_sorti(self):
+    def is_out(self):
         """
-        Retourne True si le déchet a dépassé le bas de l'écran
-        (il n'a pas été rattrapé).
+        Returns True if the trash has exceeded the bottom of the screen
+        (it has not been caught).
         """
-        return self.y > HAUTEUR
+        return self.y > HEIGHT
 
     def get_rect(self):
         """
-        Retourne le rectangle de collision du déchet (utilisé pour
-        détecter si la poubelle le touche).
-        pygame.Rect(x, y, largeur, hauteur)
+        Returns the collision rectangle of the trash (used to
+        detect if the trash can keys it).
+        pygame.Rect(x, y, width, height)
         """
-        return pygame.Rect(self.x, self.y, self.TAILLE, self.TAILLE)
+        return pygame.Rect(self.x, self.y, self.SIZE, self.SIZE)
 
-    def dessiner(self, surface):
+    def draw(self, surface):
         """
-        Dessine le déchet sur la surface (l'écran) :
-          1. Un carré de la couleur du déchet
-          2. Un contour blanc
-          3. L'emoji centré dedans
+        Draws the trash on the surface (the screen) :
+          1. A square of the trash's color
+          2. A white border
+          3. The emoji centered inside
         """
         rect = self.get_rect()
 
-        # --- Fond coloré avec coins légèrement arrondis ---
-        pygame.draw.rect(surface, self.info["couleur"], rect, border_radius=10)
-        # --- Contour blanc ---
-        pygame.draw.rect(surface, BLANC, rect, 2, border_radius=10)
+        # --- Colored background with slightly rounded corners ---
+        pygame.draw.rect(surface, self.info["color"], rect, border_radius=10)
+        # --- White border ---
+        pygame.draw.rect(surface, WHITE, rect, 2, border_radius=10)
 
-        # --- Emoji au centre du carré ---
-        texte = self.police_emoji.render(self.info["emoji"], True, BLANC)
-        # Centrer le texte dans le rectangle
-        tx = rect.centerx - texte.get_width()  // 2
-        ty = rect.centery - texte.get_height() // 2
-        surface.blit(texte, (tx, ty))  # "blit" = coller une image sur une surface
+        # --- Emoji in the center of the square ---
+        text = self.font_emoji.render(self.info["emoji"], True, WHITE)
+        # Center the text in the rectangle
+        tx = rect.centerx - text.get_width()  // 2
+        ty = rect.centery - text.get_height() // 2
+        surface.blit(text, (tx, ty))  # "blit" = paste an image on a surface
 
 
 # =============================================================================
-# CLASSE : DechetToxique  (objet NON recyclable — à éviter !)
+# CLASS : ToxicTrash  (NON recyclable object — to avoid!)
 # =============================================================================
-class DechetToxique(Dechet):
+class ToxicTrash(Trash):
     """
-    Objet non recyclable qui tombe rarement (15% de chance).
-    Si le joueur l'attrape, il perd 3 points.
-    Visuellement distinct : contour rouge clignotant + fond sombre.
+    Non recyclable object that falls rarely (15% chance).
+    If the player catches it, they lose 3 points.
+    Visually distinct : flashing red border + dark background.
     """
 
-    def __init__(self, vitesse):
-        super().__init__(vitesse)
-        self.info = random.choice(NON_RECYCLABLES)  # Remplace par un objet toxique
-        self.toxique = True  # Marqueur pour la logique de collision
-        self._pulse = 0      # Compteur pour l'animation du contour
+    def __init__(self, speed):
+        super().__init__(speed)
+        self.info = random.choice(NON_RECYCLABLES)  # Replace with a toxic object
+        self.toxic = True  # Marker for collision logic
+        self._pulse = 0      # Counter for the border animation
 
-    def dessiner(self, surface):
+    def draw(self, surface):
         """
-        Dessine l'objet toxique avec un contour rouge pulsant
-        pour le distinguer clairement des déchets normaux.
+        Draws the toxic object with a flashing red border
+        to distinguish it clearly from normal trash.
         """
         rect = self.get_rect()
         self._pulse = (self._pulse + 5) % 360
 
-        # Fond très sombre, teinte rouge
-        pygame.draw.rect(surface, self.info["couleur"], rect, border_radius=10)
+        # Very dark background, red tint
+        pygame.draw.rect(surface, self.info["color"], rect, border_radius=10)
 
-        # Contour rouge épais / pulsant (épaisseur 3 ou 5 selon le cycle)
+        # Thick / flashing red border (thickness 3 or 5 depending on the cycle)
         epaisseur = 5 if (self._pulse // 30) % 2 == 0 else 3
-        pygame.draw.rect(surface, ROUGE, rect, epaisseur, border_radius=10)
+        pygame.draw.rect(surface, RED, rect, epaisseur, border_radius=10)
 
-        # Emoji centré
-        texte = self.police_emoji.render(self.info["emoji"], True, BLANC)
-        tx = rect.centerx - texte.get_width()  // 2
-        ty = rect.centery - texte.get_height() // 2
-        surface.blit(texte, (tx, ty))
+        # Emoji in the center
+        text = self.font_emoji.render(self.info["emoji"], True, WHITE)
+        tx = rect.centerx - text.get_width()  // 2
+        ty = rect.centery - text.get_height() // 2
+        surface.blit(text, (tx, ty))
 
-        # Étiquette "⚠" en haut du bloc pour alerter le joueur
-        police_warn = pygame.font.SysFont("Segoe UI Emoji", 16, bold=True)
-        warn = police_warn.render("⚠ NON RECYCLABLE", True, JAUNE)
-        surface.blit(warn, (rect.x, rect.y - 18))
+        # "⚠" label at the top of the block to alert the player
+        font_warn = pygame.font.SysFont("Segoe UI Emoji", 16, bold=True)
+        warn_text = font_warn.render("⚠ NON RECYCLABLE", True, YELLOW)
+        surface.blit(warn_text, (rect.x, rect.y - 18))
 
 
 # =============================================================================
-# CLASSE : Poubelle  (le personnage contrôlé par le joueur)
+# CLASS : TrashCan  (the character controlled by the player)
 # =============================================================================
-class Poubelle:
+class TrashCan:
     """
-    La poubelle est le "personnage" du joueur.
-    Elle se déplace horizontalement en bas de l'écran.
+    The trash can is the player's "character".
+    It moves horizontally at the bottom of the screen.
     """
 
-    LARGEUR  = 90   # Largeur de la poubelle
-    HAUTEUR  = 70   # Hauteur de la poubelle
-    VITESSE  = 7    # Pixels parcourus par image quand on appuie sur une touche
+    WIDTH  = 90   # Width of the trash can
+    HEIGHT  = 70   # Height of the trash can
+    SPEED  = 7    # Pixels moved per frame when a key is pressed
 
     def __init__(self):
         """
-        Place la poubelle au centre en bas de l'écran.
+        Places the trash can in the center at the bottom of the screen.
         """
-        self.x = LARGEUR  // 2 - self.LARGEUR // 2  # Centré horizontalement
-        self.y = HAUTEUR  - self.HAUTEUR - 20        # 20px du bas de l'écran
-        self.police = pygame.font.SysFont("Segoe UI Emoji", 52)
+        self.x = WIDTH  // 2 - self.WIDTH // 2  # Centered horizontally
+        self.y = HEIGHT  - self.HEIGHT - 20        # 20px from the bottom of the screen
+        self.font = pygame.font.SysFont("Segoe UI Emoji", 52)
 
-    def deplacer(self, direction):
+    def move(self, direction):
         """
-        Déplace la poubelle à gauche ou à droite.
+        Moves the trash can left or right.
 
         Paramètre :
-            direction (int) : -1 pour gauche, +1 pour droite
+            direction (int) : -1 for left, +1 for right
         """
-        self.x += direction * self.VITESSE
+        self.x += direction * self.SPEED
 
-        # Empêche la poubelle de sortir de la fenêtre (on bloque aux bords)
-        self.x = max(0, min(self.x, LARGEUR - self.LARGEUR))
+        # Prevents the trash can from going off-screen (blocks at the edges)
+        self.x = max(0, min(self.x, WIDTH - self.WIDTH))
 
     def get_rect(self):
         """
-        Retourne le rectangle de collision de la poubelle.
+        Returns the collision rectangle of the trash can.
         """
-        return pygame.Rect(self.x, self.y, self.LARGEUR, self.HAUTEUR)
+        return pygame.Rect(self.x, self.y, self.WIDTH, self.HEIGHT)
 
-    def dessiner(self, surface):
+    def draw(self, surface):
         """
-        Dessine la poubelle : un rectangle gris avec le symbole ♻ dessus.
+        Draws the trash can: a gray rectangle with the ♻ symbol on it.
         """
         rect = self.get_rect()
 
-        # Corps de la poubelle (vert sombre)
+        # Trash can body (dark green)
         pygame.draw.rect(surface, (50, 130, 80), rect, border_radius=8)
-        pygame.draw.rect(surface, BLANC, rect, 2, border_radius=8)
+        pygame.draw.rect(surface, WHITE, rect, 2, border_radius=8)
 
-        # Couvercle (bande en haut)
-        couvercle = pygame.Rect(self.x - 5, self.y, self.LARGEUR + 10, 14)
-        pygame.draw.rect(surface, (70, 170, 100), couvercle, border_radius=5)
-        pygame.draw.rect(surface, BLANC, couvercle, 2, border_radius=5)
+        # Lid (top strip)
+        lid = pygame.Rect(self.x - 5, self.y, self.WIDTH + 10, 14)
+        pygame.draw.rect(surface, (70, 170, 100), lid, border_radius=5)
+        pygame.draw.rect(surface, WHITE, lid, 2, border_radius=5)
 
-        # Symbole recyclage centré
-        texte = self.police.render("♻", True, BLANC)
-        tx = rect.centerx - texte.get_width()  // 2
-        ty = rect.centery - texte.get_height() // 2 + 5
-        surface.blit(texte, (tx, ty))
+        # Recycling symbol in the center
+        text = self.font.render("♻", True, WHITE)
+        tx = rect.centerx - text.get_width()  // 2
+        ty = rect.centery - text.get_height() // 2 + 5
+        surface.blit(text, (tx, ty))
 
 
 # =============================================================================
-# CLASSE : Particule  (petit effet visuel quand on attrape un déchet)
+# CLASS : Particle  (small visual effect when catching a piece of trash)
 # =============================================================================
-class Particule:
+class Particle:
     """
-    Petits points colorés qui apparaissent quand on attrape un déchet.
-    Ils remontent et disparaissent progressivement (effet "explosion").
+    Small colored dots that appear when a piece of trash is caught.
+    They move upwards and gradually disappear (explosion effect).
     """
 
-    def __init__(self, x, y, couleur):
+    def __init__(self, x, y, color):
         self.x = x
         self.y = y
-        self.couleur = couleur
-        # Vitesse aléatoire dans toutes les directions
-        self.vx = random.uniform(-3, 3)   # Vitesse horizontale
-        self.vy = random.uniform(-5, -1)  # Vitesse verticale (vers le haut)
-        self.duree = random.randint(20, 40)  # Durée de vie en frames
-        self.rayon = random.randint(3, 7)
+        self.color = color
+        # Random speed in all directions
+        self.vx = random.uniform(-3, 3)   # Horizontal speed
+        self.vy = random.uniform(-5, -1)  # Vertical speed (upwards)
+        self.lifetime = random.randint(20, 40)  # Lifespan in frames
+        self.radius = random.randint(3, 7)
 
-    def mettre_a_jour(self):
+    def update(self):
         self.x += self.vx
         self.y += self.vy
-        self.vy += 0.2       # Gravité légère sur les particules
-        self.duree -= 1
+        self.vy += 0.2       # Slight gravity on particles
+        self.lifetime -= 1
 
-    def est_morte(self):
-        return self.duree <= 0
+    def is_dead(self):
+        return self.lifetime <= 0
 
-    def dessiner(self, surface):
-        # Transparence progressive : la particule s'efface en vieillissant
-        alpha = int(255 * (self.duree / 40))
+    def draw(self, surface):
+        # Progressive transparency: the particle fades as it ages
+        alpha = int(255 * (self.lifetime / 40))
         alpha = max(0, min(255, alpha))
-        couleur = (*self.couleur, alpha)
+        color = (*self.color, alpha)
 
-        # Surface temporaire pour gérer la transparence
-        surf = pygame.Surface((self.rayon * 2, self.rayon * 2), pygame.SRCALPHA)
-        pygame.draw.circle(surf, couleur, (self.rayon, self.rayon), self.rayon)
-        surface.blit(surf, (int(self.x) - self.rayon, int(self.y) - self.rayon))
+        # Temporary surface to manage transparency
+        surf = pygame.Surface((self.radius * 2, self.radius * 2), pygame.SRCALPHA)
+        pygame.draw.circle(surf, color, (self.radius, self.radius), self.radius)
+        surface.blit(surf, (int(self.x) - self.radius, int(self.y) - self.radius))
 
 
 # =============================================================================
-# FONCTIONS UTILITAIRES
+# UTILITY FUNCTIONS
 # =============================================================================
 
-def dessiner_fond(surface):
+def draw_background(surface):
     """
-    Dessine le fond dégradé du jeu (du haut vers le bas).
+    Draws the gradient background of the game (top to bottom).
     """
-    # Dégradé vertical simple : on dessine des lignes horizontales
-    for i in range(HAUTEUR):
-        ratio = i / HAUTEUR  # 0.0 en haut, 1.0 en bas
+    # Simple vertical gradient: draws horizontal lines
+    for i in range(HEIGHT):
+        ratio = i / HEIGHT  # 0.0 at the top, 1.0 at the bottom
         r = int(20  + ratio * 10)
         g = int(20  + ratio * 10)
         b = int(45  + ratio * 20)
-        pygame.draw.line(surface, (r, g, b), (0, i), (LARGEUR, i))
+        pygame.draw.line(surface, (r, g, b), (0, i), (WIDTH, i))
 
 
-def dessiner_hud(surface, score, meilleur_score, niveau, temps_restant, police, police_petite):
+def draw_hud(surface, score, best_score, level, time_left, font, font_small):
     """
-    HUD = Heads-Up Display : les informations affichées en permanence à l'écran.
-    Affiche le score, le meilleur score, le temps et le niveau actuel.
+    HUD = Heads-Up Display : the information displayed permanently on the screen.
+    Displays the score, best score, time and current level.
     """
     # --- Score ---
-    couleur_score = VERT if score >= 0 else ROUGE
-    txt_score = police.render(f"Score : {score}/10", True, couleur_score)
-    surface.blit(txt_score, (15, 15))
+    couleur_score = GREEN if score >= 0 else RED
+    text_score = font.render(f"Score : {score}/10", True, couleur_score)
+    surface.blit(text_score, (15, 15))
 
-    # --- Meilleur score ---
-    txt_best = police_petite.render(f"Meilleur : {meilleur_score}", True, GRIS_CLAIR)
-    surface.blit(txt_best, (15, 60))
+    # --- Best score ---
+    text_best = font_small.render(f"Best : {best_score}", True, LIGHT_GRAY)
+    surface.blit(text_best, (15, 60))
 
-    # --- Niveau (vitesse) ---
-    txt_niv = police_petite.render(f"Niveau {niveau}", True, JAUNE)
-    surface.blit(txt_niv, (LARGEUR - txt_niv.get_width() - 15, 15))
+    # --- Level (speed) ---
+    text_level = font_small.render(f"Level {level}", True, YELLOW)
+    surface.blit(text_level, (WIDTH - text_level.get_width() - 15, 15))
 
-    # --- Temps restant ---
-    secondes = max(0, temps_restant // FPS)
-    couleur_temps = VERT if secondes > 10 else ROUGE
-    txt_temps = police.render(f"{secondes}s", True, couleur_temps)
-    surface.blit(txt_temps, (LARGEUR // 2 - txt_temps.get_width() // 2, 15))
+    # --- Remaining time ---
+    seconds = max(0, time_left // FPS)
+    couleur_temps = GREEN if seconds > 10 else RED
+    text_time = font.render(f"{seconds}s", True, couleur_temps)
+    surface.blit(text_time, (WIDTH // 2 - text_time.get_width() // 2, 15))
 
-    # --- Ligne de séparation ---
-    pygame.draw.line(surface, (60, 60, 90), (0, 80), (LARGEUR, 80), 2)
+    # --- Separation line ---
+    pygame.draw.line(surface, (60, 60, 90), (0, 80), (WIDTH, 80), 2)
 
 
-def ecran_accueil(surface, police_titre, police, police_petite):
+def start_screen(surface, font_title, font, font_small):
     """
-    Affiche l'écran de démarrage du jeu et attend que le joueur appuie sur Espace.
-    Retourne True si le joueur veut jouer, False s'il ferme la fenêtre.
+    Displays the game's start screen and waits for the player to press Space.
+    Returns True if the player wants to play, False if they close the window.
     """
-    en_attente = True
-    clignotement = 0  # Compteur pour faire clignoter le texte "Appuie sur Espace"
+    waiting = True
+    blink_counter = 0  # Counter to make the text "Press Space" blink
 
-    while en_attente:
-        # --- Gestion des événements ---
+    while waiting:
+        # --- Event handling ---
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                return False  # Le joueur a fermé la fenêtre
+                return False  # The player closed the window
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_SPACE:
-                    return True  # Le joueur veut commencer
+                    return True  # The player wants to start
 
-        # --- Dessin de l'écran d'accueil ---
-        dessiner_fond(surface)
+        # --- Drawing the start screen ---
+        draw_background(surface)
 
-        # Titre principal
-        titre = police_titre.render("TRI DES DECHETS", True, JAUNE)
-        surface.blit(titre, (LARGEUR // 2 - titre.get_width() // 2, 130))
+        # Main title
+        title = font_title.render("TRASH SORTING GAME", True, YELLOW)
+        surface.blit(title, (WIDTH // 2 - title.get_width() // 2, 130))
 
-        # Sous-titre
-        sous = police.render("Attrape les dechets avec ta poubelle !", True, BLANC)
-        surface.blit(sous, (LARGEUR // 2 - sous.get_width() // 2, 220))
+        # Subtitle
+        subtitle = font.render("Catch the trash with your trash can!", True, WHITE)
+        surface.blit(subtitle, (WIDTH // 2 - subtitle.get_width() // 2, 220))
 
         # Instructions
         instructions = [
-            "< > ou Q / D  :  deplacer la poubelle",
-            "Score +1 si attrape  |  -1 si rate",
-            "Objectif : Atteindre 10 points en 30 secondes !",
-            "⚠ Evite les objets NON RECYCLABLES : -3 points !",
-            "Le jeu s'arrete tout de suite si ton score passe sous 0 !",
+            "< > or Q / D  :  move the trash can",
+            "Score +1 if caught  |  -1 if missed",
+            "Objective : Reach 10 points in 30 seconds !",
+            "⚠ Avoid NON-RECYCLABLE objects : -3 points !",
+            "The game stops immediately if your score drops below 0!",
         ]
         for i, ligne in enumerate(instructions):
-            txt = police_petite.render(ligne, True, GRIS_CLAIR)
-            surface.blit(txt, (LARGEUR // 2 - txt.get_width() // 2, 310 + i * 35))
+            txt = font_small.render(ligne, True, LIGHT_GRAY)
+            surface.blit(txt, (WIDTH // 2 - txt.get_width() // 2, 310 + i * 35))
 
-        # Liste des déchets (petit aperçu texte)
-        noms = "  |  ".join(d["nom"] for d in DECHETS)
-        txt_noms = police_petite.render(noms, True, GRIS_CLAIR)
-        surface.blit(txt_noms, (LARGEUR // 2 - txt_noms.get_width() // 2, 430))
+        # List of trash (text preview)
+        noms = "  |  ".join(d["name"] for d in TRASH_LIST)
+        txt_noms = font_small.render(noms, True, LIGHT_GRAY)
+        surface.blit(txt_noms, (WIDTH // 2 - txt_noms.get_width() // 2, 430))
 
-        # Texte clignotant
-        clignotement += 1
-        if (clignotement // 30) % 2 == 0:  # Alterne toutes les 30 frames
-            txt_espace = police.render(">> Appuie sur ESPACE pour jouer <<", True, VERT)
-            surface.blit(txt_espace, (LARGEUR // 2 - txt_espace.get_width() // 2, 520))
+        # Blinking text
+        blink_counter += 1
+        if (blink_counter // 30) % 2 == 0:  # Alternates every 30 frames
+            text_space = font.render(">> Press SPACE to play <<", True, GREEN)
+            surface.blit(text_space, (WIDTH // 2 - text_space.get_width() // 2, 520))
 
-        pygame.display.flip()  # Met à jour l'affichage
-        horloge.tick(FPS)
+        pygame.display.flip()  # Updates the display
+        clock.tick(FPS)
 
     return False
 
 
-def ecran_game_over(surface, score, meilleur_score, police_titre, police, police_petite):
+def game_over_screen(surface, score, best_score, font_title, font, font_small):
     """
-    Affiche l'écran de fin de partie.
-    Retourne True si le joueur veut rejouer, False pour quitter.
+    Displays the game over screen.
+    Returns True if the player wants to play again, False to quit.
     """
-    en_attente = True
-    victoire = (score >= 10)
+    waiting = True
+    victory = (score >= 10)
 
-    btn_replay = pygame.Rect(LARGEUR // 2 - 120, 420, 240, 50)
-    btn_map = pygame.Rect(LARGEUR // 2 - 120, 490, 240, 50)
+    btn_replay = pygame.Rect(WIDTH // 2 - 120, 420, 240, 50)
+    btn_map = pygame.Rect(WIDTH // 2 - 120, 490, 240, 50)
 
-    while en_attente:
+    while waiting:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return False
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_SPACE or event.key == pygame.K_r:
-                    return True   # Rejouer
+                    return True   # Play again
                 if event.key == pygame.K_ESCAPE:
-                    return False  # Quitter
-                if event.key == pygame.K_m and victoire:
+                    return False  # Quit
+                if event.key == pygame.K_m and victory:
                     pygame.quit()
-                    sys.exit()
+                    sys.exit(42)
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if btn_replay.collidepoint(event.pos):
                     return True
-                if victoire and btn_map.collidepoint(event.pos):
+                if victory and btn_map.collidepoint(event.pos):
                     pygame.quit()
-                    sys.exit()
+                    sys.exit(42)
 
-        dessiner_fond(surface)
+        draw_background(surface)
 
-        if victoire:
-            titre = police_titre.render("VICTOIRE !", True, VERT)
-            msg = police_petite.render("Objectif atteint (10 pts minimum) !", True, BLANC)
+        if victory:
+            title = font_title.render("VICTORY !", True, GREEN)
+            msg = font_small.render("Objective reached (10 pts minimum) !", True, WHITE)
         else:
-            titre = police_titre.render("GAME OVER", True, ROUGE)
-            msg = police_petite.render("Objectif : 10 pts. Tu n'y es pas !", True, BLANC)
+            title = font_title.render("GAME OVER", True, RED)
+            msg = font_small.render("Objective : 10 pts. You didn't make it!", True, WHITE)
 
-        surface.blit(titre, (LARGEUR // 2 - titre.get_width() // 2, 130))
-        surface.blit(msg, (LARGEUR // 2 - msg.get_width() // 2, 200))
+        surface.blit(title, (WIDTH // 2 - title.get_width() // 2, 130))
+        surface.blit(msg, (WIDTH // 2 - msg.get_width() // 2, 200))
 
-        # --- Score final ---
-        txt_score = police.render(f"Ton score : {score}", True, BLANC)
-        surface.blit(txt_score, (LARGEUR // 2 - txt_score.get_width() // 2, 260))
+        # --- Final score ---
+        text_score = font.render(f"Your score : {score}", True, WHITE)
+        surface.blit(text_score, (WIDTH // 2 - text_score.get_width() // 2, 260))
 
-        # --- Meilleur score ---
-        couleur_best = JAUNE if score >= meilleur_score else GRIS_CLAIR
-        txt_best = police.render(f"Meilleur score : {meilleur_score}", True, couleur_best)
-        surface.blit(txt_best, (LARGEUR // 2 - txt_best.get_width() // 2, 310))
+        # --- Best score ---
+        couleur_best = YELLOW if score >= best_score else LIGHT_GRAY
+        text_best = font.render(f"Best score : {best_score}", True, couleur_best)
+        surface.blit(text_best, (WIDTH // 2 - text_best.get_width() // 2, 310))
 
-        if score >= meilleur_score and score > 0:
-            txt_record = police_petite.render("*** Nouveau record ! ***", True, JAUNE)
-            surface.blit(txt_record, (LARGEUR // 2 - txt_record.get_width() // 2, 360))
+        if score >= best_score and score > 0:
+            text_record = font_small.render("*** New record ! ***", True, YELLOW)
+            surface.blit(text_record, (WIDTH // 2 - text_record.get_width() // 2, 360))
 
-        # --- Boutons ---
-        pygame.draw.rect(surface, VERT, btn_replay, border_radius=8)
-        pygame.draw.rect(surface, BLANC, btn_replay, 2, border_radius=8)
-        txt_rep = police_petite.render("> REJOUER <", True, NOIR)
-        surface.blit(txt_rep, txt_rep.get_rect(center=btn_replay.center))
+        # --- Buttons ---
+        pygame.draw.rect(surface, GREEN, btn_replay, border_radius=8)
+        pygame.draw.rect(surface, WHITE, btn_replay, 2, border_radius=8)
+        text_rep = font_small.render("> PLAY AGAIN <", True, BLACK)
+        surface.blit(text_rep, text_rep.get_rect(center=btn_replay.center))
 
-        if victoire:
-            pygame.draw.rect(surface, BLEU_CIEL, btn_map, border_radius=8)
-            pygame.draw.rect(surface, BLANC, btn_map, 2, border_radius=8)
-            txt_map = police_petite.render("> WORLD MAP <", True, NOIR)
-            surface.blit(txt_map, txt_map.get_rect(center=btn_map.center))
+        if victory:
+            pygame.draw.rect(surface, SKY_BLUE, btn_map, border_radius=8)
+            pygame.draw.rect(surface, WHITE, btn_map, 2, border_radius=8)
+            text_map = font_small.render("> WORLD MAP <", True, BLACK)
+            surface.blit(text_map, text_map.get_rect(center=btn_map.center))
         else:
-            txt_indice = police_petite.render("(Atteins 10 pts pour quitter ce niveau)", True, GRIS_CLAIR)
-            surface.blit(txt_indice, txt_indice.get_rect(center=(LARGEUR//2, 515)))
+            text_hint = font_small.render("(Reach 10 pts to quit this level)", True, LIGHT_GRAY)
+            surface.blit(text_hint, text_hint.get_rect(center=(WIDTH//2, 515)))
 
         pygame.display.flip()
-        horloge.tick(FPS)
+        clock.tick(FPS)
 
     return False
 
 
 # =============================================================================
-# BOUCLE PRINCIPALE DU JEU
+# MAIN GAME LOOP
 # =============================================================================
 
-def jouer(meilleur_score, police_titre, police, police_petite):
+def play(best_score, font_title, font, font_small):
     """
-    Lance une partie complète.
-    Retourne le score final de la partie.
+    Launches a complete game.
+    Returns the final score of the game.
     """
 
-    # --- Création des objets de jeu ---
-    poubelle  = Poubelle()
-    dechets   = []    # Liste des déchets actuellement en train de tomber
-    particules = []   # Liste des particules d'effet visuel
+    # --- Creation of game objects ---
+    trash_can  = TrashCan()
+    trashes   = []    # List of trash currently falling
+    particles = []   # List of visual effect particles
 
-    # --- Variables de jeu ---
+    # --- Game variables ---
     score        = 0
-    vitesse_base = 3.0    # Vitesse initiale de chute des déchets
-    niveau       = 1      # Niveau affiché (augmente avec le score)
-    temps_restant = 30 * FPS # 30 secondes de jeu
+    base_speed = 3.0    # Initial falling speed of trash
+    level       = 1      # Level displayed (increases with score)
+    time_left = 30 * FPS # 30 seconds of game
 
-    # Délai entre l'apparition de chaque déchet (en frames)
-    delai_apparition     = 90   # Un déchet toutes les 90 frames (= 1,5s à 60fps)
-    compteur_apparition  = 0    # Compteur qui s'incrémente à chaque frame
+    # Delay between each trash appearance (in frames)
+    spawn_delay     = 90   # One trash every 90 frames (= 1.5s at 60fps)
+    spawn_counter  = 0    # Counter that increments each frame
 
-    # Textes flottants ("+1" ou "-1" qui apparaissent brièvement)
-    textes_flottants = []  # Liste de {texte, x, y, couleur, duree}
+    # Floating texts ("+1" or "-1" that appear briefly)
+    floating_texts = []  # List of {text, x, y, color, duration}
 
-    en_jeu = True
+    in_game = True
 
     # =========================================================================
-    # BOUCLE DE JEU (tourne 60 fois par seconde)
+    # GAME LOOP (runs 60 times per second)
     # =========================================================================
-    while en_jeu:
+    while in_game:
 
-        # --- 1. GESTION DES ÉVÉNEMENTS (clavier, fermeture fenêtre…) ---
+        # --- 1. EVENT HANDLING (keyboard, window close…) ---
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
 
-        # --- 2. LECTURE DES TOUCHES MAINTENUES ENFONCÉES ---
-        touches = pygame.key.get_pressed()
-        if touches[pygame.K_LEFT]  or touches[pygame.K_q]:
-            poubelle.deplacer(-1)   # Aller à gauche
-        if touches[pygame.K_RIGHT] or touches[pygame.K_d]:
-            poubelle.deplacer(+1)   # Aller à droite
+        # --- 2. READING PRESSED KEYS ---
+        keys = pygame.key.get_pressed()
+        if keys[pygame.K_LEFT]  or keys[pygame.K_q]:
+            trash_can.move(-1)   # Move left
+        if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
+            trash_can.move(+1)   # Move right
 
-        # --- 3. LOGIQUE DU JEU ---
+        # --- 3. GAME LOGIC ---
 
-        # Calcul du niveau en fonction du score (tous les 10 points = +1 niveau)
-        niveau       = 1 + max(0, score) // 10
-        vitesse      = vitesse_base + (niveau - 1) * 0.8  # Vitesse augmente avec le niveau
-        delai_actuel = max(40, delai_apparition - (niveau - 1) * 8)  # Délai diminue aussi
+        # Calculate level based on score (every 10 points = +1 level)
+        level       = 1 + max(0, score) // 10
+        speed      = base_speed + (level - 1) * 0.8  # Speed increases with level
+        current_delay = max(40, spawn_delay - (level - 1) * 8)  # Delay also decreases
 
-        # Faire apparaître un nouveau déchet toutes les X frames
-        # 15% de chance que ce soit un objet NON recyclable (pénalité -3)
-        compteur_apparition += 1
-        if compteur_apparition >= delai_actuel:
-            if random.random() < TAUX_NON_RECYCLABLE:
-                dechets.append(DechetToxique(vitesse))  # Objet à éviter !
+        # Spawn a new trash every X frames
+        # 15% chance of being a NON-recyclable object (penalty -3)
+        spawn_counter += 1
+        if spawn_counter >= current_delay:
+            if random.random() < NON_RECYCLABLE_RATE:
+                trashes.append(ToxicTrash(speed))  # Object to avoid!
             else:
-                dechets.append(Dechet(vitesse))         # Déchet recyclable normal
-            compteur_apparition = 0                     # Remet le compteur à zéro
+                trashes.append(Trash(speed))         # Normal recyclable trash
+            spawn_counter = 0                     # Reset the counter
 
-        # Mettre à jour chaque déchet
-        rect_poubelle = poubelle.get_rect()  # On récupère le rectangle de la poubelle une seule fois
+        # Update each trash
+        rect_trash_can = trash_can.get_rect()  # Get the trash can's rectangle once
 
-        for dechet in dechets[:]:  # On itère sur une copie pour pouvoir supprimer en cours de route
-            dechet.mettre_a_jour()
+        for trash in trashes[:]:  # Iterate over a copy to allow removal during iteration
+            trash.update()
 
-            # Vérification de collision : le déchet touche-t-il la poubelle ?
-            if dechet.get_rect().colliderect(rect_poubelle):
-                if dechet.toxique:
-                    # Objet non recyclable attrapé : -3 points !
+            # Collision check: does the trash touch the trash can?
+            if trash.get_rect().colliderect(rect_trash_can):
+                if trash.toxic:
+                    # Non-recyclable object caught: -3 points!
                     score -= 3
                     for _ in range(20):
-                        particules.append(Particule(dechet.x + Dechet.TAILLE // 2,
-                                                    dechet.y + Dechet.TAILLE // 2,
-                                                    ROUGE))
-                    textes_flottants.append({"texte": "-3 ☢", "x": dechet.x, "y": dechet.y,
-                                             "couleur": ROUGE, "duree": 60})
+                        particles.append(Particle(trash.x + Trash.SIZE // 2,
+                                                    trash.y + Trash.SIZE // 2,
+                                                    RED))
+                    floating_texts.append({"text": "-3 ☢", "x": trash.x, "y": trash.y,
+                                             "color": RED, "lifetime": 60})
                 else:
-                    # Déchet recyclable attrapé : +1 point
+                    # Recyclable trash caught: +1 point
                     score += 1
                     for _ in range(15):
-                        particules.append(Particule(dechet.x + Dechet.TAILLE // 2,
-                                                    dechet.y + Dechet.TAILLE // 2,
-                                                    dechet.info["couleur"]))
-                    textes_flottants.append({"texte": "+1", "x": dechet.x, "y": dechet.y,
-                                             "couleur": VERT, "duree": 45})
-                dechets.remove(dechet)  # Supprimer le déchet (attrapé)
+                        particles.append(Particle(trash.x + Trash.SIZE // 2,
+                                                    trash.y + Trash.SIZE // 2,
+                                                    trash.info["color"]))
+                    floating_texts.append({"text": "+1", "x": trash.x, "y": trash.y,
+                                             "color": GREEN, "lifetime": 45})
+                trashes.remove(trash)  # Remove the trash (caught)
 
-            # Le déchet a-t-il raté (sorti par le bas) ?
-            elif dechet.est_sorti():
-                if not dechet.toxique:
-                    # Seuls les déchets recyclables ratés font perdre 1 point
+            # Did the trash miss (exit from the bottom)?
+            elif trash.is_out():
+                if not trash.toxic:
+                    # Only missed recyclable trash loses 1 point
                     score -= 1
-                    textes_flottants.append({"texte": "-1", "x": dechet.x, "y": HAUTEUR - 80,
-                                             "couleur": ROUGE, "duree": 45})
-                # Un objet toxique qui sort par le bas = rien (le joueur l'a évité !)
-                dechets.remove(dechet)
+                    floating_texts.append({"text": "-1", "x": trash.x, "y": HEIGHT - 80,
+                                             "color": RED, "lifetime": 45})
+                # A toxic object exiting from the bottom = nothing (the player avoided it!)
+                trashes.remove(trash)
 
-        # Mettre à jour les particules
-        for p in particules[:]:
-            p.mettre_a_jour()
-            if p.est_morte():
-                particules.remove(p)
+        # Update particles
+        for p in particles[:]:
+            p.update()
+            if p.is_dead():
+                particles.remove(p)
 
-        # Mettre à jour les textes flottants
-        for t in textes_flottants[:]:
-            t["y"] -= 1       # Le texte remonte
-            t["duree"] -= 1
-            if t["duree"] <= 0:
-                textes_flottants.remove(t)
+        # Update floating texts
+        for t in floating_texts[:]:
+            t["y"] -= 1       # Text moves up
+            t["lifetime"] -= 1
+            if t["lifetime"] <= 0:
+                floating_texts.remove(t)
 
-        temps_restant -= 1
-        if temps_restant <= 0:
-            en_jeu = False
+        time_left -= 1
+        if time_left <= 0:
+            in_game = False
 
-        # Condition de game over : score inférieur à 0 (objet toxique attrapé)
+        # Game over condition: score less than 0 (toxic object caught)
         if score < 0:
-            en_jeu = False
+            in_game = False
 
-        # --- 4. DESSIN ---
-        dessiner_fond(ecran)
+        # --- 4. DRAWING ---
+        draw_background(screen)
 
-        # Dessiner les déchets
-        for dechet in dechets:
-            dechet.dessiner(ecran)
+        # Draw trash
+        for trash in trashes:
+            trash.draw(screen)
 
-        # Dessiner les particules
-        for p in particules:
-            p.dessiner(ecran)
+        # Draw particles
+        for p in particles:
+            p.draw(screen)
 
-        # Dessiner la poubelle
-        poubelle.dessiner(ecran)
+        # Draw trash can
+        trash_can.draw(screen)
 
-        # Dessiner les textes flottants (+1 / -1)
-        for t in textes_flottants:
-            alpha = min(255, t["duree"] * 6)
-            surf_txt = police.render(t["texte"], True, t["couleur"])
-            ecran.blit(surf_txt, (t["x"], t["y"]))
+        # Draw floating texts (+1 / -1)
+        for t in floating_texts:
+            alpha = min(255, t["lifetime"] * 6)
+            surf_txt = font.render(t["text"], True, t["color"])
+            screen.blit(surf_txt, (t["x"], t["y"]))
 
-        # Dessiner le HUD (score, niveau…)
-        dessiner_hud(ecran, score, meilleur_score, niveau, temps_restant, police, police_petite)
+        # Draw HUD (score, level…)
+        draw_hud(screen, score, best_score, level, time_left, font, font_small)
 
-        # Mettre à jour l'écran
+        # Update screen
         pygame.display.flip()
 
-        # Limiter à 60 frames par seconde
-        horloge.tick(FPS)
+        # Limit to 60 frames per second
+        clock.tick(FPS)
 
-    return score  # Retourne le score final
+    return score  # Return final score
 
 
 # =============================================================================
-# POINT D'ENTRÉE DU PROGRAMME
+# PROGRAM ENTRY POINT
 # =============================================================================
 
 def main():
     """
-    Fonction principale : gère les écrans d'accueil, de jeu et de game over.
+    Main function: manages welcome, game, and game over screens.
     """
-    # --- Chargement des polices ---
-    police_titre  = pygame.font.SysFont("Arial", 52, bold=True)
-    police        = pygame.font.SysFont("Arial", 28, bold=True)
-    police_petite = pygame.font.SysFont("Arial", 20)
+    # --- Loading fonts ---
+    font_title  = pygame.font.SysFont("Arial", 52, bold=True)
+    font        = pygame.font.SysFont("Arial", 28, bold=True)
+    font_small = pygame.font.SysFont("Arial", 20)
 
-    meilleur_score = 0  # Mémorise le meilleur score de la session
+    best_score = 0  # Memorizes the best score of the session
 
-    # --- Boucle principale du programme (accueil → jeu → game over → recommencer) ---
-    continuer = True
-    while continuer:
+    # --- Main program loop (welcome → game → game over → restart) ---
+    running = True
+    while running:
 
-        # 1. Écran d'accueil
-        if not ecran_accueil(ecran, police_titre, police, police_petite):
-            break  # Le joueur a fermé la fenêtre
+        # 1. Welcome screen
+        if not start_screen(screen, font_title, font, font_small):
+            break  # The player closed the window
 
-        # 2. Lancer la partie
-        score = jouer(meilleur_score, police_titre, police, police_petite)
+        # 2. Start the game
+        score = play(best_score, font_title, font, font_small)
 
-        # Mettre à jour le meilleur score
-        if score > meilleur_score:
-            meilleur_score = score
+        # Update the best score
+        if score > best_score:
+            best_score = score
 
-        # 3. Écran de game over
-        if not ecran_game_over(ecran, score, meilleur_score, police_titre, police, police_petite):
-            break  # Le joueur veut quitter
+        # 3. Game over screen
+        if not game_over_screen(screen, score, best_score, font_title, font, font_small):
+            break  # The player wants to quit
 
-    # --- Fermeture propre de pygame ---
+    # --- Clean shutdown of pygame ---
     pygame.quit()
     sys.exit()
 
 
-# Ce bloc s'exécute uniquement si on lance directement ce fichier
-# (pas si on l'importe dans un autre fichier Python)
+# This block runs only if we launch this file directly
+# (not if we import it into another Python file)
 if __name__ == "__main__":
     main()

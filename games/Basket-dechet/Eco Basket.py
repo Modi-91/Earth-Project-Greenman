@@ -557,7 +557,7 @@ class Game:
                 pygame.quit(); sys.exit()
             if ev.type == pygame.KEYDOWN:
                 if ev.key == pygame.K_r:        self.reset()
-                elif ev.key == pygame.K_m and self.state == "win": pygame.quit(); sys.exit()
+                elif ev.key == pygame.K_m and self.state == "win": pygame.quit(); sys.exit(42)
                 elif ev.key == pygame.K_ESCAPE: pygame.quit(); sys.exit()
             if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
                 self._click(ev.pos)
@@ -573,7 +573,7 @@ class Game:
                 self.reset()
             elif hasattr(self, 'btn_map') and self.btn_map.collidepoint(pos):
                 pygame.quit()
-                sys.exit()
+                sys.exit(42)
         elif self.state == "lose":
             self.reset()
 

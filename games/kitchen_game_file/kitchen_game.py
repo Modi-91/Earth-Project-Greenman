@@ -786,7 +786,7 @@ class EcoGame:
                 self.__init__()
             elif pygame.Rect(W//2+20, H-110, 260, 58).collidepoint(pos):
                 pygame.quit()
-                sys.exit()
+                sys.exit(42)
             return
 
         for o in self._objects():

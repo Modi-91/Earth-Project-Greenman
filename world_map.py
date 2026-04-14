@@ -97,8 +97,24 @@ def parse_layer(raw):
         if row:
             grid.append(row)
     return grid
+import json
 
 LAYER0 = parse_layer(LAYER0_RAW)
+
+PROGRESS_FILE = os.path.join(HERE, "progress.json")
+
+def load_progress():
+    if os.path.exists(PROGRESS_FILE):
+        try:
+            with open(PROGRESS_FILE, "r") as f:
+                return set(json.load(f))
+        except:
+            pass
+    return set()
+
+def save_progress(prog):
+    with open(PROGRESS_FILE, "w") as f:
+        json.dump(list(prog), f)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -470,8 +486,11 @@ def launch_game(beacon, screen, font_big, font_med):
             screen.blit(t2, t2.get_rect(center=(WIN_W//2, WIN_H//2 + 20)))
             pygame.display.flip()
             waiting_clock.tick(10)
+        
+        return proc.returncode == 42
     except Exception as e:
         show_error(screen, str(e), font_med)
+        return False
 
 
 def show_error(screen, msg, font):
@@ -489,6 +508,32 @@ def show_error(screen, msg, font):
         screen.blit(t2, t2.get_rect(center=(WIN_W//2, WIN_H//2 + 80)))
         pygame.display.flip()
         clock.tick(30)
+
+def show_final_victory(screen, font_big, font_med):
+    clock = pygame.time.Clock()
+    bg = pygame.Surface((WIN_W, WIN_H))
+    bg.fill((10, 20, 15))
+    waiting = True
+    while waiting:
+        for ev in pygame.event.get():
+            if ev.type == pygame.QUIT:
+                pygame.quit(); sys.exit()
+            if ev.type == pygame.KEYDOWN or ev.type == pygame.MOUSEBUTTONDOWN:
+                pygame.quit(); sys.exit()
+        
+        screen.blit(bg, (0, 0))
+        t1 = font_big.render("CONGRATULATIONS!", True, (50, 255, 100))
+        t2 = font_med.render("You have completed all the missions!", True, C_WHITE)
+        t3 = font_med.render("Keep these good daily habits to save our planet!", True, (100, 200, 255))
+        t4 = font_med.render("(Press any key to quit)", True, (100, 100, 100))
+        
+        screen.blit(t1, t1.get_rect(center=(WIN_W//2, WIN_H//2 - 60)))
+        screen.blit(t2, t2.get_rect(center=(WIN_W//2, WIN_H//2)))
+        screen.blit(t3, t3.get_rect(center=(WIN_W//2, WIN_H//2 + 40)))
+        screen.blit(t4, t4.get_rect(center=(WIN_W//2, WIN_H//2 + 100)))
+        
+        pygame.display.flip()
+        clock.tick(60)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -509,6 +554,8 @@ def run_world_map():
     print("Generating map...")
     map_surf = build_map_surface()
     print("Map generated.")
+    
+    progress = load_progress()
 
     # Load sprites
     sprites = load_hero_sprites()
@@ -535,7 +582,12 @@ def run_world_map():
                     pygame.quit(); sys.exit()
                 if ev.key in (pygame.K_RETURN, pygame.K_SPACE):
                     if near_beacon is not None:
-                        launch_game(near_beacon, screen, font_big, font_med)
+                        is_won = launch_game(near_beacon, screen, font_big, font_med)
+                        if is_won and near_beacon['name'] not in progress:
+                            progress.add(near_beacon['name'])
+                            save_progress(progress)
+                            if len(progress) == 5:
+                                show_final_victory(screen, font_big, font_med)
 
         # ── Logic ─────────────────────────────────────────
         keys = pygame.key.get_pressed()
@@ -588,6 +640,10 @@ def run_world_map():
         hud.fill((10, 5, 20, 170))
         screen.blit(hud, (0, 0))
         pygame.draw.line(screen, (255, 140, 50), (0, 38), (WIN_W, 38), 1)
+        
+        miss_t = font_hud.render(f"Missions: {len(progress)}/5", True, (50, 255, 100))
+        screen.blit(miss_t, (10, 10))
+        
         title_t = font_hud.render("EARTH — Choose your level", True, (255, 215, 0))
         screen.blit(title_t, (WIN_W//2 - title_t.get_width()//2, 8))
         esc_t = font_sm.render("[ECHAP] Quit", True, (180, 180, 180))
