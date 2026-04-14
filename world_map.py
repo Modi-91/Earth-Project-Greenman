@@ -555,7 +555,9 @@ def run_world_map():
     map_surf = build_map_surface()
     print("Map generated.")
     
-    progress = load_progress()
+    # Reset progress at each start as requested
+    progress = set()
+    save_progress(progress)
 
     # Load sprites
     sprites = load_hero_sprites()
