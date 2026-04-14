@@ -1,7 +1,7 @@
 """
-world_map.py — Menu de niveaux Earth Map
-Carte de la Terre scrollable avec personnage animé (Z/Q/S/D)
-et 5 balises rouges qui lancent chaque mini-jeu.
+world_map.py — Level menu Earth Map
+Scrollable Earth map with animated character (Z/Q/S/D)
+and 5 red beacons that launch each mini-game.
 """
 
 import pygame
@@ -11,14 +11,14 @@ import subprocess
 import math
 
 # ─────────────────────────────────────────────────────────────
-#  CHEMINS
+# PATHS
 # ─────────────────────────────────────────────────────────────
 HERE       = os.path.dirname(os.path.abspath(__file__))
 ASSETS     = os.path.join(HERE, "assets", "hero")
 CHAR_ORIG  = os.path.join(HERE, "games", "Save the fish", "assets", "char")
 
 # ─────────────────────────────────────────────────────────────
-#  CONFIGURATION
+# CONFIGURATION
 # ─────────────────────────────────────────────────────────────
 WIN_W, WIN_H = 1280, 720
 MAP_COLS, MAP_ROWS = 60, 40
@@ -27,7 +27,7 @@ MAP_W = MAP_COLS * TILE_SIZE   # 1920
 MAP_H = MAP_ROWS * TILE_SIZE   # 1280
 FPS   = 60
 
-# Couleurs palette (dessin procédural de la carte)
+# Colors palette (procedural drawing of the map)
 C_SPACE     = (10,  10,  30)
 C_OCEAN     = (40, 100, 180)
 C_OCEAN2    = (55, 120, 200)
@@ -46,7 +46,7 @@ C_HUD_BG    = ( 10,   5,  20, 170)
 C_SHADOW    = (  0,   0,   0,  80)
 
 # ─────────────────────────────────────────────────────────────
-#  DONNÉES TMX — couche 0 (terre=202/249, espace=76)
+# TMX — layer 0 (land=202/249, space=76)
 # ─────────────────────────────────────────────────────────────
 LAYER0_RAW = """76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,
 76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,76,
@@ -102,47 +102,47 @@ LAYER0 = parse_layer(LAYER0_RAW)
 
 
 # ─────────────────────────────────────────────────────────────
-#  BALISES — 5 jeux
+#  BEACONS — 5 games
 # ─────────────────────────────────────────────────────────────
 BEACONS = [
     {
         "name":   "Save the Fish",
-        "tile":   (30, 33),        # Sud-bas centre
+        "tile":   (30, 33),        # South-bottom center
         "color":  (220, 30,  30),
         "script": os.path.join(HERE, "games", "Save the fish", "icemeltingfct.py"),
         "key":    "ENTER",
     },
     {
-        "name":   "Sauvons la Plage",
-        "tile":   (12, 20),        # Ouest
+        "name":   "Save the Beach",
+        "tile":   (12, 20),        # West
         "color":  (220, 30,  30),
         "script": os.path.join(HERE, "games", "beachgame", "beachgame.py"),
         "key":    "ENTER",
     },
     {
-        "name":   "Cuisine Verte",
-        "tile":   (48, 20),        # Est
+        "name":   "Green Kitchen",
+        "tile":   (48, 20),        # East
         "color":  (220, 30,  30),
         "script": os.path.join(HERE, "games", "kitchen_game_file", "kitchen_game.py"),
         "key":    "ENTER",
     },
     {
-        "name":   "Éco-Basket",
-        "tile":   (30, 7),         # Nord
+        "name":   "Eco-Basket",
+        "tile":   (30, 7),         # North
         "color":  (220, 30,  30),
         "script": os.path.join(HERE, "games", "Basket-dechet", "Eco Basket.py"),
         "key":    "ENTER",
     },
     {
-        "name":   "Tri des Déchets",
-        "tile":   (22, 29),        # Sud-Ouest
+        "name":   "Waste Sorting",
+        "tile":   (22, 29),        # South-West
         "color":  (220, 30,  30),
         "script": os.path.join(HERE, "games", "tri-dechet", "game_ethan.py"),
         "key":    "ENTER",
     },
 ]
 
-# Convertir tuiles → pixels (centre de la tuile)
+# Convert tiles → pixels (center of the tile)
 for b in BEACONS:
     col, row = b["tile"]
     b["px"] = col * TILE_SIZE + TILE_SIZE // 2
@@ -150,13 +150,13 @@ for b in BEACONS:
 
 
 # ─────────────────────────────────────────────────────────────
-#  GÉNÉRATION PROCÉDURALE DE LA CARTE
+#  PROCEDURAL MAP GENERATION
 # ─────────────────────────────────────────────────────────────
 def build_map_surface():
-    """Dessine la carte Terre en procédural à partir des données TMX."""
+    """Draws the Earth map procedurally from TMX data."""
     surf = pygame.Surface((MAP_W, MAP_H))
 
-    # ── Fond espace étoilé ─────────────────────────────────
+    # ── Starry space background ─────────────────────────────────
     surf.fill(C_SPACE)
     import random as _r
     rng = _r.Random(42)
@@ -168,7 +168,7 @@ def build_map_surface():
             r2 = rng.randint(1, 2)
             pygame.draw.circle(surf, (b, b, b), (sx, sy), r2)
 
-    # ── Tuiles de la carte ─────────────────────────────────
+    # ── Map tiles ─────────────────────────────────
     for row in range(MAP_ROWS):
         for col in range(MAP_COLS):
             tid = LAYER0[row][col]
@@ -176,15 +176,15 @@ def build_map_surface():
             ry  = row * TILE_SIZE
 
             if tid == 76:
-                # espace — déjà dessiné
+                # space — already drawn
                 pass
             elif tid == 249:
-                # Bordure/côte de la Terre
+                # Earth border/coast
                 pygame.draw.rect(surf, C_BORDER,  (rx, ry, TILE_SIZE, TILE_SIZE))
                 pygame.draw.rect(surf, C_OCEAN2,  (rx+2, ry+2, TILE_SIZE-4, TILE_SIZE-4))
             elif tid == 202:
-                # Continent
-                # Variation de couleur selon position (continents)
+                # Continents
+                # Color variation according to position (continents)
                 nx = (col - 30) / 20
                 ny = (row - 20) / 15
                 r2 = nx*nx + ny*ny
@@ -195,18 +195,18 @@ def build_map_surface():
                 else:
                     col_c = C_OCEAN2
                 pygame.draw.rect(surf, col_c, (rx, ry, TILE_SIZE, TILE_SIZE))
-                # Petite grille subtile
+                # Subtle grid
                 pygame.draw.rect(surf, (col_c[0]-8, col_c[1]-8, col_c[2]-8),
                                  (rx, ry, TILE_SIZE, TILE_SIZE), 1)
 
-    # ── Zones spéciales (forêts, glaces, océans) ───────────
-    # Océans intérieurs simulés (zones bleues sur la carte)
+    # ── Special zones (forests, ice, oceans) ───────────
+    # Simulated interior oceans (blue areas on the map)
     ocean_zones = [
-        (15, 8,  8, 8),   # Nord-Ouest
-        (38, 5,  6, 5),   # Nord-Est haut
-        (42, 12, 5, 6),   # Est milieu
-        (16, 28, 7, 5),   # Sud-Ouest
-        (38, 28, 8, 6),   # Sud-Est
+        (15, 8,  8, 8),   # North-West
+        (38, 5,  6, 5),   # North-East top
+        (42, 12, 5, 6),   # East middle
+        (16, 28, 7, 5),   # South-West
+        (38, 28, 8, 6),   # South-East
     ]
     for (oc, or2, ow, oh) in ocean_zones:
         for dr in range(oh):
@@ -218,7 +218,7 @@ def build_map_surface():
                         pygame.draw.rect(surf, C_OCEAN2,
                                          (rx2, ry2, TILE_SIZE, TILE_SIZE))
 
-    # Forêts (zones vertes foncées)
+    # Forests (dark green areas)
     forest_zones = [
         (20, 12, 5, 4),
         (30, 14, 4, 5),
@@ -235,20 +235,20 @@ def build_map_surface():
                         rx2, ry2 = c2 * TILE_SIZE, r2 * TILE_SIZE
                         pygame.draw.rect(surf, C_FOREST,
                                          (rx2, ry2, TILE_SIZE, TILE_SIZE))
-                        # Dessiner un petit arbre
+                        # Draw a small tree
                         tx2 = rx2 + TILE_SIZE // 2
                         ty2 = ry2 + TILE_SIZE // 2
                         pygame.draw.polygon(surf, (30, 90, 30),
                                             [(tx2, ty2-9), (tx2-7, ty2+5), (tx2+7, ty2+5)])
 
-    # Glaces polaires (Nord et Sud)
+    # Polar ice (North and South)
     for col in range(12, 48):
         for row in [3, 4, 35, 36]:
             if 0 <= row < MAP_ROWS and LAYER0[row][col] in (202, 249):
                 pygame.draw.rect(surf, C_ICE,
                                  (col*TILE_SIZE, row*TILE_SIZE, TILE_SIZE, TILE_SIZE))
 
-    # ── Nuages décoratifs ──────────────────────────────────
+    # ── Decorative clouds ──────────────────────────────────
     cloud_pos = [(250,60),(500,40),(800,80),(1100,50),(1400,70),
                  (300,120),(700,100),(1200,130),(1600,90),(1800,110),
                  (150,200),(600,180),(1000,210),(1500,190)]
@@ -262,12 +262,12 @@ def build_map_surface():
 
 
 # ─────────────────────────────────────────────────────────────
-#  CHARGEMENT DES SPRITES HÉROS
+#  HERO SPRITES LOADING
 # ─────────────────────────────────────────────────────────────
 HERO_SIZE = (48, 48)
 
 def load_hero_sprites():
-    """Charge les 4 directions × N frames du héros."""
+    """Loads the 4 directions × N frames of the hero."""
     dirs = {
         "east":  "walk_east",
         "west":  "walk_west",
@@ -288,7 +288,7 @@ def load_hero_sprites():
                 except Exception:
                     pass
         if not frames:
-            # Fallback : carré coloré animé
+            # Fallback : colored square animated
             for i in range(4):
                 s2 = pygame.Surface(HERO_SIZE, pygame.SRCALPHA)
                 c = (50+i*30, 180, 80)
@@ -307,7 +307,7 @@ def make_idle_sprite():
 
 
 # ─────────────────────────────────────────────────────────────
-#  CLASSE HÉROS
+#  HERO CLASS
 # ─────────────────────────────────────────────────────────────
 class Hero:
     SPEED = 3
@@ -318,7 +318,7 @@ class Hero:
         self.direction = "south"
         self.frame     = 0
         self.frame_timer = 0
-        self.FRAME_DELAY = 8  # frames avant changement de sprite
+        self.FRAME_DELAY = 8  # frames before sprite change
         self.moving = False
 
     def update(self, keys):
@@ -334,20 +334,20 @@ class Hero:
 
         self.moving = (dx != 0 or dy != 0)
 
-        # Mise à jour direction
+        # Update direction
         if   dx > 0: self.direction = "east"
         elif dx < 0: self.direction = "west"
         elif dy > 0: self.direction = "south"
         elif dy < 0: self.direction = "north"
 
-        # Contraindre à la zone de la Terre
+        # Constrain to the Earth zone
         new_x = max(TILE_SIZE, min(MAP_W - TILE_SIZE, self.x + dx))
         new_y = max(TILE_SIZE, min(MAP_H - TILE_SIZE, self.y + dy))
 
         tile_col = int(new_x) // TILE_SIZE
         tile_row = int(new_y) // TILE_SIZE
 
-        # Autoriser le mouvement seulement sur la terre ou la bordure
+        # Allow movement only on land or border
         if 0 <= tile_row < MAP_ROWS and 0 <= tile_col < MAP_COLS:
             tid = LAYER0[tile_row][tile_col]
             if tid in (202, 249):
@@ -374,25 +374,25 @@ class Hero:
 
 
 # ─────────────────────────────────────────────────────────────
-#  DESSIN DES BALISES
+#  BEACON DRAWING
 # ─────────────────────────────────────────────────────────────
 def draw_beacon(surf, bx, by, tick, active=False):
-    """Dessine une balise rouge animée."""
+    """Draws an animated red beacon."""
     pulse = 0.5 + 0.5 * math.sin(tick * 0.08)
 
-    # Halo pulsant
+    # Pulsing halo
     halo_r = int(22 + 8 * pulse)
     halo_s = pygame.Surface((halo_r*2, halo_r*2), pygame.SRCALPHA)
     pygame.draw.circle(halo_s, (220, 50, 50, int(80 * pulse)),
                        (halo_r, halo_r), halo_r)
     surf.blit(halo_s, (bx - halo_r, by - halo_r))
 
-    # Corps principal
+    # Main body
     col = (255, 120, 120) if active else (220, 30, 30)
     pygame.draw.circle(surf, col, (bx, by), 14)
     pygame.draw.circle(surf, (255, 200, 200), (bx, by), 14, 2)
 
-    # Icône exclamation
+    # Exclamation icon
     font = pygame.font.SysFont("arial", 16, bold=True)
     txt  = font.render("!", True, C_WHITE)
     surf.blit(txt, (bx - txt.get_width()//2, by - txt.get_height()//2))
@@ -411,10 +411,10 @@ def draw_beacon_label(surf, bx, by, name, font):
 
 
 # ─────────────────────────────────────────────────────────────
-#  ÉCRAN DE TRANSITION AVANT LANCEMENT
+#  TRANSITION SCREEN BEFORE LAUNCH
 # ─────────────────────────────────────────────────────────────
 def launch_transition(screen, beacon, font_big, font_med):
-    """Affiche un écran de compte à rebours avant de lancer le jeu."""
+    """Displays a countdown screen before launching the game."""
     clock = pygame.time.Clock()
     for count in range(3, 0, -1):
         for _ in range(60):
@@ -423,13 +423,13 @@ def launch_transition(screen, beacon, font_big, font_med):
                     pygame.quit(); sys.exit()
 
             screen.fill((10, 5, 20))
-            # Titre du jeu
+            # Game title
             t1 = font_big.render(beacon["name"], True, C_YELLOW)
             screen.blit(t1, t1.get_rect(center=(WIN_W//2, WIN_H//2 - 60)))
-            # Compte à rebours
+            # Countdown
             t2 = font_big.render(str(count), True, (220, 50, 50))
             screen.blit(t2, t2.get_rect(center=(WIN_W//2, WIN_H//2 + 20)))
-            t3 = font_med.render("Lancement...", True, (180, 180, 180))
+            t3 = font_med.render("Launching...", True, (180, 180, 180))
             screen.blit(t3, t3.get_rect(center=(WIN_W//2, WIN_H//2 + 80)))
 
             pygame.display.flip()
@@ -437,23 +437,23 @@ def launch_transition(screen, beacon, font_big, font_med):
 
 
 def launch_game(beacon, screen, font_big, font_med):
-    """Lance le mini-jeu dans un subprocess et attend la fin."""
+    """Launches the mini-game in a subprocess and waits for it to finish."""
     launch_transition(screen, beacon, font_big, font_med)
 
     script = beacon["script"]
     if not os.path.isfile(script):
-        # Jeu non trouvé — afficher un message
-        show_error(screen, f"Fichier introuvable :\n{script}", font_med)
+        # Game not found — display a message
+        show_error(screen, f"File not found :\n{script}", font_med)
         return
 
-    # Lancer le jeu dans le même répertoire que son script
+    # Launch the game in the same directory as its script
     script_dir = os.path.dirname(script)
     try:
         proc = subprocess.Popen(
             [sys.executable, script],
             cwd=script_dir
         )
-        # Pendant que le jeu tourne, on attend en affichant un écran d'attente
+        # While the game is running, we wait by displaying a waiting screen
         waiting_clock = pygame.time.Clock()
         while proc.poll() is None:
             for ev in pygame.event.get():
@@ -461,8 +461,8 @@ def launch_game(beacon, screen, font_big, font_med):
                     proc.terminate()
                     pygame.quit(); sys.exit()
             screen.fill((10, 5, 20))
-            t = font_med.render(f"{beacon['name']} en cours...", True, (180, 180, 180))
-            t2 = font_med.render("Ferme le jeu pour revenir à la carte.", True, (120, 120, 120))
+            t = font_med.render(f"{beacon['name']} running...", True, (180, 180, 180))
+            t2 = font_med.render("Close the game to return to the map.", True, (120, 120, 120))
             screen.blit(t,  t.get_rect(center=(WIN_W//2, WIN_H//2 - 20)))
             screen.blit(t2, t2.get_rect(center=(WIN_W//2, WIN_H//2 + 20)))
             pygame.display.flip()
@@ -482,19 +482,19 @@ def show_error(screen, msg, font):
         for i, line in enumerate(msg.split('\n')):
             t = font.render(line, True, (255, 100, 100))
             screen.blit(t, t.get_rect(center=(WIN_W//2, WIN_H//2 - 30 + i*35)))
-        t2 = font.render("Appuie sur une touche pour continuer", True, (200, 200, 200))
+        t2 = font.render("Press any key to continue", True, (200, 200, 200))
         screen.blit(t2, t2.get_rect(center=(WIN_W//2, WIN_H//2 + 80)))
         pygame.display.flip()
         clock.tick(30)
 
 
 # ─────────────────────────────────────────────────────────────
-#  BOUCLE PRINCIPALE
+#  MAIN LOOP
 # ─────────────────────────────────────────────────────────────
 def run_world_map():
     pygame.init()
     screen = pygame.display.set_mode((WIN_W, WIN_H))
-    pygame.display.set_caption("Earth — Sélection des niveaux")
+    pygame.display.set_caption("Earth — Level Selection")
     clock = pygame.time.Clock()
 
     font_big  = pygame.font.SysFont("arial", 42, bold=True)
@@ -502,28 +502,28 @@ def run_world_map():
     font_sm   = pygame.font.SysFont("arial", 16)
     font_hud  = pygame.font.SysFont("arial", 18, bold=True)
 
-    # Construction de la surface de carte (une seule fois)
-    print("Génération de la carte...")
+    # Build map surface (once)
+    print("Generating map...")
     map_surf = build_map_surface()
-    print("Carte générée.")
+    print("Map generated.")
 
-    # Chargement des sprites
+    # Load sprites
     sprites = load_hero_sprites()
 
-    # Spawn du héros au centre de la Terre
+    # Hero spawn at center of Earth
     hero = Hero(MAP_W // 2, MAP_H // 2, sprites)
 
-    # Caméra
+    # Camera
     cam_x = int(hero.x - WIN_W // 2)
     cam_y = int(hero.y - WIN_H // 2)
 
     tick      = 0
-    near_beacon = None   # balise la plus proche
+    near_beacon = None   # closest beacon
 
-    PROXIMITY = 40       # distance en pixels pour activer une balise
+    PROXIMITY = 40       # distance in pixels to activate a beacon
 
     while True:
-        # ── Événements ──────────────────────────────────────
+        # ── Events ──────────────────────────────────────
         for ev in pygame.event.get():
             if ev.type == pygame.QUIT:
                 pygame.quit(); sys.exit()
@@ -534,12 +534,12 @@ def run_world_map():
                     if near_beacon is not None:
                         launch_game(near_beacon, screen, font_big, font_med)
 
-        # ── Logique ─────────────────────────────────────────
+        # ── Logic ─────────────────────────────────────────
         keys = pygame.key.get_pressed()
         hero.update(keys)
         tick += 1
 
-        # Caméra douce centrée sur le héros
+        # Smooth camera centered on hero
         target_cx = int(hero.x - WIN_W // 2)
         target_cy = int(hero.y - WIN_H // 2)
         cam_x += (target_cx - cam_x) // 6
@@ -547,7 +547,7 @@ def run_world_map():
         cam_x = max(0, min(MAP_W - WIN_W, cam_x))
         cam_y = max(0, min(MAP_H - WIN_H, cam_y))
 
-        # Balise proche ?
+        # Closest beacon?
         near_beacon = None
         min_dist    = PROXIMITY
         for b in BEACONS:
@@ -556,11 +556,11 @@ def run_world_map():
                 min_dist    = dist
                 near_beacon = b
 
-        # ── Rendu ───────────────────────────────────────────
-        # 1. Carte
+        # ── Render ───────────────────────────────────────────
+        # 1. Map
         screen.blit(map_surf, (0, 0), (cam_x, cam_y, WIN_W, WIN_H))
 
-        # 2. Balises
+        # 2. Beacons
         for b in BEACONS:
             sx = b["px"] - cam_x
             sy = b["py"] - cam_y
@@ -570,27 +570,27 @@ def run_world_map():
                 if is_near or math.hypot(hero.x - b["px"], hero.y - b["py"]) < 120:
                     draw_beacon_label(screen, sx, sy, b["name"], font_sm)
 
-        # 3. Ombre héros
+        # 3. Hero shadow
         shad = pygame.Surface((36, 12), pygame.SRCALPHA)
         pygame.draw.ellipse(shad, (0, 0, 0, 70), (0, 0, 36, 12))
         screen.blit(shad, (int(hero.x) - cam_x - 18, int(hero.y) - cam_y + 18))
 
-        # 4. Héros
+        # 4. Hero
         spr = hero.get_sprite()
         screen.blit(spr, (int(hero.x) - cam_x - HERO_SIZE[0]//2,
                            int(hero.y) - cam_y - HERO_SIZE[1]//2))
 
-        # 5. HUD en haut
+        # 5. HUD top
         hud = pygame.Surface((WIN_W, 38), pygame.SRCALPHA)
         hud.fill((10, 5, 20, 170))
         screen.blit(hud, (0, 0))
         pygame.draw.line(screen, (255, 140, 50), (0, 38), (WIN_W, 38), 1)
-        title_t = font_hud.render("EARTH — Choisis ton niveau", True, (255, 215, 0))
+        title_t = font_hud.render("EARTH — Choose your level", True, (255, 215, 0))
         screen.blit(title_t, (WIN_W//2 - title_t.get_width()//2, 8))
-        esc_t = font_sm.render("[ECHAP] Quitter", True, (180, 180, 180))
+        esc_t = font_sm.render("[ECHAP] Quit", True, (180, 180, 180))
         screen.blit(esc_t, (WIN_W - esc_t.get_width() - 12, 12))
 
-        # 6. Message "Appuie sur ENTRÉE" si balise proche
+        # 6. Message "Press ENTER" if beacon is near
         if near_beacon:
             msg_bg = pygame.Surface((420, 44), pygame.SRCALPHA)
             pygame.draw.rect(msg_bg, (10, 5, 20, 200), (0, 0, 420, 44), border_radius=8)
@@ -599,7 +599,7 @@ def run_world_map():
             m1 = font_med.render(f"[ENTRÉE]  →  {near_beacon['name']}", True, C_WHITE)
             screen.blit(m1, (WIN_W//2 - m1.get_width()//2, WIN_H - 52))
 
-        # 7. Mini-carte (coin bas-droite)
+        # 7. Mini-map (bottom-right corner)
         draw_minimap(screen, hero, cam_x, cam_y)
 
         pygame.display.flip()
@@ -607,7 +607,7 @@ def run_world_map():
 
 
 # ─────────────────────────────────────────────────────────────
-#  MINI-CARTE
+#  MINI-MAP
 # ─────────────────────────────────────────────────────────────
 MINI_W, MINI_H = 160, 110
 MINI_SCALE_X   = MINI_W / MAP_W
@@ -640,20 +640,20 @@ def draw_minimap(screen, hero, cam_x, cam_y):
 
     px2, py2 = WIN_W - MINI_W - 12, WIN_H - MINI_H - 12
 
-    # Fond
+    # Background
     bg = pygame.Surface((MINI_W + 4, MINI_H + 4), pygame.SRCALPHA)
     pygame.draw.rect(bg, (10, 5, 20, 200), (0, 0, MINI_W+4, MINI_H+4), border_radius=4)
     screen.blit(bg, (px2 - 2, py2 - 2))
     screen.blit(_minimap_cache, (px2, py2))
     pygame.draw.rect(screen, (255, 140, 50), (px2, py2, MINI_W, MINI_H), 1)
 
-    # Balises
+    # Beacons
     for b in BEACONS:
         bx2 = px2 + int(b["px"] * MINI_SCALE_X)
         by2 = py2 + int(b["py"] * MINI_SCALE_Y)
         pygame.draw.circle(screen, (220, 30, 30), (bx2, by2), 3)
 
-    # Héros
+    # Hero
     hx = px2 + int(hero.x * MINI_SCALE_X)
     hy = py2 + int(hero.y * MINI_SCALE_Y)
     pygame.draw.circle(screen, C_YELLOW, (hx, hy), 4)
@@ -667,7 +667,7 @@ def draw_minimap(screen, hero, cam_x, cam_y):
 
 
 # ─────────────────────────────────────────────────────────────
-#  POINT D'ENTRÉE
+#  ENTRY POINT
 # ─────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     run_world_map()

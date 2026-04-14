@@ -1,6 +1,6 @@
 """
-main.py — Point d'entrée principal du projet Earth Greenman
-Lance la carte monde (menu des niveaux) ou quitte.
+main.py — Entry point of Earth Greenman project
+Launch the world map (levels menu) or quit.
 """
 
 import pygame
@@ -63,17 +63,17 @@ def splash_screen(screen, clock):
 
         # Titre
         t1 = font_title.render("EARTH", True, (255, 215, 0))
-        t2 = font_sub.render("Sauve notre planète !", True, (180, 220, 255))
+        t2 = font_sub.render("Save our planet !", True, (180, 220, 255))
         screen.blit(t1, t1.get_rect(center=(WIN_W//2, WIN_H//2 - 155)))
         screen.blit(t2, t2.get_rect(center=(WIN_W//2, WIN_H//2 - 105)))
 
         # Instructions
         blink = int(tick * 0.04) % 2 == 0
         if blink:
-            t3 = font_sm.render("Appuie sur une touche pour commencer", True, (220, 220, 220))
+            t3 = font_sm.render("Click on space to start", True, (220, 220, 220))
             screen.blit(t3, t3.get_rect(center=(WIN_W//2, WIN_H - 60)))
 
-        t4 = font_sm.render("[ECHAP] pour quitter", True, (120, 120, 120))
+        t4 = font_sm.render("[ECHAP] to quit", True, (120, 120, 120))
         screen.blit(t4, t4.get_rect(center=(WIN_W//2, WIN_H - 30)))
 
         pygame.display.flip()
