@@ -183,46 +183,78 @@ def background(screen):
     return sea_y
 
 
-def player_movements(x, y, screen, sea_y):
-    ix, iy = int(x) & ~1, int(y) & ~1
-    # Jambes
-    pygame.draw.rect(screen, (40, 120, 216), (ix - 4, iy + 22,  8, 12))
-    pygame.draw.rect(screen, (40, 120, 216), (ix + 4, iy + 22,  8, 12))
-    pygame.draw.rect(screen, GBC_BLACK,      (ix - 4, iy + 22,  8, 12), 1)
-    pygame.draw.rect(screen, GBC_BLACK,      (ix + 4, iy + 22,  8, 12), 1)
-    # Chaussures
-    pygame.draw.rect(screen, GBC_BLACK, (ix - 6, iy + 32, 10, 4))
-    pygame.draw.rect(screen, GBC_BLACK, (ix + 4, iy + 32, 10, 4))
-    # Corps
-    pygame.draw.rect(screen, (240, 80, 80), (ix - 8, iy + 8, 22, 16))
-    pygame.draw.rect(screen, GBC_BLACK,     (ix - 8, iy + 8, 22, 16), 2)
-    # Bras gauche
-    pygame.draw.rect(screen, (248, 200, 120),(ix - 12, iy + 10, 6, 12))
-    pygame.draw.rect(screen, GBC_BLACK,      (ix - 12, iy + 10, 6, 12), 1)
-    # Bras droit + seau
-    pygame.draw.rect(screen, (248, 200, 120),(ix + 10, iy + 10, 6, 12))
-    pygame.draw.rect(screen, GBC_BLACK,      (ix + 10, iy + 10, 6, 12), 1)
-    pygame.draw.rect(screen, ( 56, 168, 248),(ix + 14, iy + 18, 10, 10))
-    pygame.draw.rect(screen, GBC_BLACK,      (ix + 14, iy + 18, 10, 10), 2)
-    # Tête
-    pygame.draw.rect(screen, (248, 208, 136),(ix - 8, iy - 12, 22, 20))
-    pygame.draw.rect(screen, GBC_BLACK,      (ix - 8, iy - 12, 22, 20), 2)
-    pygame.draw.rect(screen, ( 88,  56,  16),(ix - 8, iy - 12, 22,  5))
-    # Yeux
-    pygame.draw.rect(screen, GBC_BLACK, (ix - 4, iy - 5, 4, 4))
-    pygame.draw.rect(screen, GBC_BLACK, (ix + 6, iy - 5, 4, 4))
-    pygame.draw.rect(screen, GBC_WHITE, (ix - 3, iy - 4, 2, 2))
-    pygame.draw.rect(screen, GBC_WHITE, (ix + 7, iy - 4, 2, 2))
-    # Bouche
-    pygame.draw.rect(screen, (200, 80, 80), (ix - 2, iy + 2, 10, 3))
+import os
+HERE = os.path.dirname(os.path.abspath(__file__))
+CHAR_ORIG = os.path.join(HERE, '..', 'Save the fish', 'assets', 'char')
+HERO_SIZE = (48, 48)
 
+def load_hero_sprites():
+    sprites = {"east": [], "west": [], "north": [], "south": []}
+    path = CHAR_ORIG
+    frames = []
+    if os.path.isdir(path):
+        files = sorted(f for f in os.listdir(path) if f.startswith("walk_frame_") and f.endswith(".png"))
+        for f in files:
+            img = pygame.image.load(os.path.join(path, f)).convert_alpha()
+            img = pygame.transform.scale(img, HERO_SIZE)
+            frames.append(img)
+            
+    if not frames:
+        for i in range(4):
+            s2 = pygame.Surface(HERO_SIZE, pygame.SRCALPHA)
+            c = (50+i*30, 180, 80)
+            pygame.draw.rect(s2, c, (4, 8, 40, 36), border_radius=6)
+            pygame.draw.circle(s2, (255, 220, 160), (24, 8), 10)
+            frames.append(s2)
+            
+    sprites["east"] = frames
+    sprites["west"] = [pygame.transform.flip(img, True, False) for img in frames]
+    sprites["south"] = frames
+    sprites["north"] = frames
+    
+    return sprites
+
+_hero_sprites_cache = None
+
+def player_movements(x, y, screen, sea_y, state):
+    global _hero_sprites_cache
+    if _hero_sprites_cache is None:
+        _hero_sprites_cache = load_hero_sprites()
+        
     SAND_TOP_Y = GROUND_Y + 30
     keys = pygame.key.get_pressed()
-    if keys[pygame.K_LEFT]  and x > 14:          x -= 2
-    if keys[pygame.K_RIGHT] and x < 772:         x += 2
-    if keys[pygame.K_UP]    and y > SAND_TOP_Y:  y -= 2
-    if keys[pygame.K_DOWN]  and y < sea_y - 36:  y += 2
+    
+    dx = 0
+    dy = 0
+    
+    if keys[pygame.K_LEFT]  and x > 14:          dx -= 3
+    if keys[pygame.K_RIGHT] and x < 772:         dx += 3
+    if keys[pygame.K_UP]    and y > SAND_TOP_Y:  dy -= 3
+    if keys[pygame.K_DOWN]  and y < sea_y - 36:  dy += 3
+    
+    x += dx
+    y += dy
+    
+    state["player_moving"] = (dx != 0 or dy != 0)
+    if dx > 0: state["player_dir"] = "east"
+    elif dx < 0: state["player_dir"] = "west"
+    elif dy > 0: state["player_dir"] = "south"
+    elif dy < 0: state["player_dir"] = "north"
+    
+    if state["player_moving"]:
+        state["player_frame"] += 1.0 / 8.0
+    else:
+        state["player_frame"] = 0
+        
+    frames = _hero_sprites_cache.get(state["player_dir"], _hero_sprites_cache["east"])
+    frame_idx = int(state["player_frame"]) % len(frames)
+    spr = frames[frame_idx]
+    
+    w, h = spr.get_size()
+    screen.blit(spr, (int(x) - w//2, int(y) - h//2))
+    
     return x, y
+
 
 
 def draw_thrower(screen, x, y):

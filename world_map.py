@@ -267,35 +267,38 @@ def build_map_surface():
 HERO_SIZE = (48, 48)
 
 def load_hero_sprites():
-    """Loads the 4 directions × N frames of the hero."""
-    dirs = {
-        "east":  "walk_east",
-        "west":  "walk_west",
-        "north": "walk_north",
-        "south": "walk_south",
-    }
-    sprites = {}
-    for direction, folder in dirs.items():
-        path = os.path.join(ASSETS, folder)
-        frames = []
-        if os.path.isdir(path):
-            files = sorted(f for f in os.listdir(path) if f.endswith(".png"))
-            for f in files:
-                try:
-                    img = pygame.image.load(os.path.join(path, f)).convert_alpha()
-                    img = pygame.transform.scale(img, HERO_SIZE)
-                    frames.append(img)
-                except Exception:
-                    pass
-        if not frames:
-            # Fallback : colored square animated
-            for i in range(4):
-                s2 = pygame.Surface(HERO_SIZE, pygame.SRCALPHA)
-                c = (50+i*30, 180, 80)
-                pygame.draw.rect(s2, c, (4, 8, 40, 36), border_radius=6)
-                pygame.draw.circle(s2, (255, 220, 160), (24, 8), 10)
-                frames.append(s2)
-        sprites[direction] = frames
+    """Loads the walk frames of the hero from Save the fish."""
+    sprites = {"east": [], "west": [], "north": [], "south": []}
+    
+    path = CHAR_ORIG
+    frames = []
+    if os.path.isdir(path):
+        files = sorted(f for f in os.listdir(path) if f.startswith("walk_frame_") and f.endswith(".png"))
+        for f in files:
+            try:
+                img = pygame.image.load(os.path.join(path, f)).convert_alpha()
+                img = pygame.transform.scale(img, HERO_SIZE)
+                frames.append(img)
+            except Exception:
+                pass
+                
+    if not frames:
+        # Fallback : colored square animated
+        for i in range(4):
+            s2 = pygame.Surface(HERO_SIZE, pygame.SRCALPHA)
+            c = (50+i*30, 180, 80)
+            pygame.draw.rect(s2, c, (4, 8, 40, 36), border_radius=6)
+            pygame.draw.circle(s2, (255, 220, 160), (24, 8), 10)
+            frames.append(s2)
+            
+    # Assuming original facing is east/right
+    sprites["east"] = frames
+    # Flip for west
+    sprites["west"] = [pygame.transform.flip(img, True, False) for img in frames]
+    # Use east/default for south and north since there are no vertical sprites
+    sprites["south"] = frames
+    sprites["north"] = frames
+    
     return sprites
 
 def make_idle_sprite():

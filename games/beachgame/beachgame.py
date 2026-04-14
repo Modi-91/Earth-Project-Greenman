@@ -25,6 +25,9 @@ def reset_game():
     return {
         'player_x': 400.0,
         'player_y': 380.0,
+        'player_dir': 'south',
+        'player_frame': 0.0,
+        'player_moving': False,
         'trash_list':  [],
         'speed_list':  [],
         'trail_list':  [],
@@ -96,7 +99,7 @@ while running:
 
         # ---- Player ----
         state['player_x'], state['player_y'] = player_movements(
-            state['player_x'], state['player_y'], screen, sea_y)
+            state['player_x'], state['player_y'], screen, sea_y, state)
 
         # ---- Collection ----
         player_rect = pygame.Rect(
