@@ -124,7 +124,7 @@ try:
             draw_hud(screen, state['score'], state['trash_sent'], font_big, font_small)
 
             # ---- Contrôles (en bas) ----
-            hint = font_small.render("Fleches : bouger  |  Ramasse les dechets !", True, GBC_BLACK)
+            hint = font_small.render("Arrows : move  Pick up the trash!", True, GBC_BLACK)
             screen.blit(hint, (800 // 2 - hint.get_width() // 2, 578))
 
             # ---- Fin de partie ----
