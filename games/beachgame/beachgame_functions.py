@@ -401,3 +401,9 @@ def draw_end_screen(screen, score, font_big, font_small):
     pygame.draw.rect(screen, GBC_WAVE, (312, 347, 176, 32))
     pygame.draw.rect(screen, GBC_BLACK,(312, 347, 176, 32), 2)
     screen.blit(restart,(400 - restart.get_width()// 2, 353))
+
+    map_btn = font_small.render("> WORLD MAP <", True, GBC_BLACK)
+    pygame.draw.rect(screen, GBC_BLACK,(310, 395, 180, 36))
+    pygame.draw.rect(screen, (248, 224, 48), (312, 397, 176, 32)) # GBC_SUN
+    pygame.draw.rect(screen, GBC_BLACK,(312, 397, 176, 32), 2)
+    screen.blit(map_btn,(400 - map_btn.get_width()// 2, 403))

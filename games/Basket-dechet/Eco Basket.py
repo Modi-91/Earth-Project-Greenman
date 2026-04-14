@@ -557,6 +557,7 @@ class Game:
                 pygame.quit(); sys.exit()
             if ev.type == pygame.KEYDOWN:
                 if ev.key == pygame.K_r:        self.reset()
+                elif ev.key == pygame.K_m and self.state == "win": pygame.quit(); sys.exit()
                 elif ev.key == pygame.K_ESCAPE: pygame.quit(); sys.exit()
             if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
                 self._click(ev.pos)
@@ -568,6 +569,12 @@ class Game:
             self.traj.launch(LAUNCH_POS[0], LAUNCH_POS[1], mx, cy)
             self.state = "fly"
         elif self.state == "win":
+            if hasattr(self, 'btn_replay') and self.btn_replay.collidepoint(pos):
+                self.reset()
+            elif hasattr(self, 'btn_map') and self.btn_map.collidepoint(pos):
+                pygame.quit()
+                sys.exit()
+        elif self.state == "lose":
             self.reset()
 
     # ── Logic ─────────────────────────────────────────────────
@@ -585,7 +592,9 @@ class Game:
         elif self.state == "result":
             self.timer -= 1
             if self.timer <= 0:
-                if self.score >= GOAL:
+                if self.score < 0:
+                    self.state = "lose"
+                elif self.score >= GOAL:
                     self.best = max(self.best, self.score)
                     self.state = "win"
                 else:
@@ -605,7 +614,7 @@ class Game:
             self.bins[hit].flash = 120
             cp = (100, 255, 100)
         else:
-            self.score = max(0, self.score - 1)
+            self.score -= 1
             self.msg   = "Wrong bin! -1" if hit >= 0 else "Missed! -1"
             self.msg_c = (255, 80, 80)
             cp = (255, 80, 80)
@@ -625,6 +634,7 @@ class Game:
         elif self.state == "fly":    self._draw_fly(sc)
         elif self.state == "result": self._draw_result(sc)
         elif self.state == "win":    self._draw_win(sc)
+        elif self.state == "lose":   self._draw_lose(sc)
 
         for p in self.particles:
             p.draw(sc)
@@ -676,8 +686,31 @@ class Game:
         t2 = self.font_md.render(
             f"Score: {self.score}  |  Best: {self.best}",
             True, (255, 204, 136))
-        t3 = self.font_sm.render("Click or [R] to play again",
-                                 True, (255, 200, 120))
+            
+        sc.blit(t1, t1.get_rect(center=(WIDTH//2, HEIGHT//2-60)))
+        sc.blit(t2, t2.get_rect(center=(WIDTH//2, HEIGHT//2-10)))
+        
+        # Replay button
+        self.btn_replay = pygame.Rect(WIDTH//2 - 220, HEIGHT//2 + 40, 200, 50)
+        pygame.draw.rect(sc, (50, 180, 80), self.btn_replay, border_radius=8)
+        pygame.draw.rect(sc, (30, 120, 50), self.btn_replay, 3, border_radius=8)
+        t_replay = self.font_sm.render("> REPLAY <", True, WHITE)
+        sc.blit(t_replay, t_replay.get_rect(center=self.btn_replay.center))
+
+        # World map button
+        self.btn_map = pygame.Rect(WIDTH//2 + 20, HEIGHT//2 + 40, 200, 50)
+        pygame.draw.rect(sc, (40, 112, 248), self.btn_map, border_radius=8)
+        pygame.draw.rect(sc, (24, 72, 176), self.btn_map, 3, border_radius=8)
+        t_map = self.font_sm.render("> WORLD MAP <", True, WHITE)
+        sc.blit(t_map, t_map.get_rect(center=self.btn_map.center))
+
+    def _draw_lose(self, sc):
+        overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        overlay.fill((40, 10, 10, 184))
+        sc.blit(overlay, (0, 0))
+        t1 = self.font_lg.render("GAME OVER", True, RED)
+        t2 = self.font_md.render("You reached a negative score!", True, (255, 150, 150))
+        t3 = self.font_sm.render("Click or [R] to try again", True, (255, 200, 200))
         sc.blit(t1, t1.get_rect(center=(WIDTH//2, HEIGHT//2-50)))
         sc.blit(t2, t2.get_rect(center=(WIDTH//2, HEIGHT//2+10)))
         sc.blit(t3, t3.get_rect(center=(WIDTH//2, HEIGHT//2+55)))

@@ -590,7 +590,7 @@ class EcoGame:
         self.screen_state = "menu"
         self.score = 0
         self.co2_saved = 0.0
-        self.time_left = 120
+        self.time_left = 60
         self.last_tick = time.time()
         self.objects_k = [dict(o) for o in OBJECTS_KITCHEN]
         self.objects_s = [dict(o) for o in OBJECTS_LIVING_ROOM]
@@ -782,8 +782,11 @@ class EcoGame:
                 self.room = "kitchen"
             return
         if self.screen_state == "result":
-            if pygame.Rect(W//2-130, H-110, 260, 58).collidepoint(pos):
+            if pygame.Rect(W//2-280, H-110, 260, 58).collidepoint(pos):
                 self.__init__()
+            elif pygame.Rect(W//2+20, H-110, 260, 58).collidepoint(pos):
+                pygame.quit()
+                sys.exit()
             return
 
         for o in self._objects():
@@ -1153,10 +1156,16 @@ class EcoGame:
         draw_text_centered_gbc(surf, msg, FONT_SMALL, GBC_WHITE, W//2, 530)
 
         # Replay button
-        btn = pygame.Rect(W//2-130, H-110, 260, 58)
-        shadow_block(surf, GBC_GREEN, btn.x, btn.y, btn.w, btn.h, 5)
-        pygame.draw.rect(surf, GBC_LGREEN, btn, 3)
-        draw_text_centered_gbc(surf, "> REPLAY <", FONT_MED, GBC_WHITE, W//2, H-81)
+        btn_replay = pygame.Rect(W//2-280, H-110, 260, 58)
+        shadow_block(surf, GBC_GREEN, btn_replay.x, btn_replay.y, btn_replay.w, btn_replay.h, 5)
+        pygame.draw.rect(surf, GBC_LGREEN, btn_replay, 3)
+        draw_text_centered_gbc(surf, "> REPLAY <", FONT_MED, GBC_WHITE, btn_replay.centerx, btn_replay.centery)
+
+        # World Map button
+        btn_map = pygame.Rect(W//2+20, H-110, 260, 58)
+        shadow_block(surf, GBC_BLUE, btn_map.x, btn_map.y, btn_map.w, btn_map.h, 5)
+        pygame.draw.rect(surf, GBC_LBLUE, btn_map, 3)
+        draw_text_centered_gbc(surf, "> WORLD MAP <", FONT_MED, GBC_WHITE, btn_map.centerx, btn_map.centery)
 
 
 # ── Main ─────────────────────────────────────────────────────────────────────

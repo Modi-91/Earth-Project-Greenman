@@ -53,6 +53,13 @@ while running:
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_r and state['game_over']:
                 state = reset_game()
+            if event.key == pygame.K_m and state['game_over']:
+                running = False
+        if event.type == pygame.MOUSEBUTTONDOWN and state['game_over']:
+            if pygame.Rect(310, 345, 180, 36).collidepoint(event.pos):
+                state = reset_game()
+            elif pygame.Rect(310, 395, 180, 36).collidepoint(event.pos):
+                running = False
 
     # ---- Background ----
     sea_y = background(screen)
