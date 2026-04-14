@@ -351,15 +351,15 @@ def draw_end_screen(screen, score, font_big, font_small):
     pygame.draw.rect(screen, GBC_BLACK,(124, 144, 552, 312), 3)
     pygame.draw.rect(screen, GBC_WALL2,(130, 150, 540, 300), 2)
 
-    title  = font_big.render("PARTIE TERMINEE !", True, GBC_BLACK)
-    result = font_big.render(f"Ramasses : {score}/10 dechets", True, (56, 96, 176))
+    title  = font_big.render("YOU CLEANED THE BEACH !", True, GBC_BLACK)
+    result = font_big.render(f"Score : {score}/10 collected trash", True, (56, 96, 176))
     if score >= 8:
-        msg = font_small.render("Super ! La plage est propre !", True, (16, 120, 48))
+        msg = font_small.render("Great! The beach is clean!", True, (16, 120, 48))
     elif score >= 5:
-        msg = font_small.render("Bien joue ! Continue !", True, (160, 96, 0))
+        msg = font_small.render("Well done! Keep going", True, (160, 96, 0))
     else:
-        msg = font_small.render("Essaie encore, la mer a besoin de toi !", True, (176, 48, 32))
-    restart = font_small.render("[ R ] pour rejouer", True, GBC_BLACK)
+        msg = font_small.render("Try again, the sea needs you!", True, (176, 48, 32))
+    restart = font_small.render("[ R ] to play again", True, GBC_BLACK)
 
     screen.blit(title,  (400 - title.get_width()  // 2, 165))
     screen.blit(result, (400 - result.get_width() // 2, 220))
