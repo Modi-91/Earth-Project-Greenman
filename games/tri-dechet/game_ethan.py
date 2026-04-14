@@ -302,14 +302,14 @@ def dessiner_fond(surface):
         pygame.draw.line(surface, (r, g, b), (0, i), (LARGEUR, i))
 
 
-def dessiner_hud(surface, score, meilleur_score, niveau, police, police_petite):
+def dessiner_hud(surface, score, meilleur_score, niveau, temps_restant, police, police_petite):
     """
     HUD = Heads-Up Display : les informations affichées en permanence à l'écran.
-    Affiche le score, le meilleur score et le niveau actuel.
+    Affiche le score, le meilleur score, le temps et le niveau actuel.
     """
     # --- Score ---
     couleur_score = VERT if score >= 0 else ROUGE
-    txt_score = police.render(f"Score : {score}", True, couleur_score)
+    txt_score = police.render(f"Score : {score}/10", True, couleur_score)
     surface.blit(txt_score, (15, 15))
 
     # --- Meilleur score ---
@@ -320,13 +320,11 @@ def dessiner_hud(surface, score, meilleur_score, niveau, police, police_petite):
     txt_niv = police_petite.render(f"Niveau {niveau}", True, JAUNE)
     surface.blit(txt_niv, (LARGEUR - txt_niv.get_width() - 15, 15))
 
-    # --- Barre de progression du niveau ---
-    # La barre se remplit au fur et à mesure qu'on accumule des points
-    barre_max = 200
-    barre_val = min(barre_max, (score % 10) * (barre_max // 10)) if score > 0 else 0
-    pygame.draw.rect(surface, GRIS_CLAIR, (LARGEUR - barre_max - 15, 45, barre_max, 8), border_radius=4)
-    if barre_val > 0:
-        pygame.draw.rect(surface, JAUNE, (LARGEUR - barre_max - 15, 45, barre_val, 8), border_radius=4)
+    # --- Temps restant ---
+    secondes = max(0, temps_restant // FPS)
+    couleur_temps = VERT if secondes > 10 else ROUGE
+    txt_temps = police.render(f"{secondes}s", True, couleur_temps)
+    surface.blit(txt_temps, (LARGEUR // 2 - txt_temps.get_width() // 2, 15))
 
     # --- Ligne de séparation ---
     pygame.draw.line(surface, (60, 60, 90), (0, 80), (LARGEUR, 80), 2)
@@ -364,9 +362,9 @@ def ecran_accueil(surface, police_titre, police, police_petite):
         instructions = [
             "< > ou Q / D  :  deplacer la poubelle",
             "Score +1 si attrape  |  -1 si rate",
+            "Objectif : Atteindre 10 points en 30 secondes !",
             "⚠ Evite les objets NON RECYCLABLES : -3 points !",
-            "Le jeu s'arrete si ton score passe sous 0 !",
-            "La vitesse augmente avec le score !",
+            "Le jeu s'arrete tout de suite si ton score passe sous 0 !",
         ]
         for i, ligne in enumerate(instructions):
             txt = police_petite.render(ligne, True, GRIS_CLAIR)
@@ -395,23 +393,41 @@ def ecran_game_over(surface, score, meilleur_score, police_titre, police, police
     Retourne True si le joueur veut rejouer, False pour quitter.
     """
     en_attente = True
-    clignotement = 0
+    victoire = (score >= 10)
+
+    btn_replay = pygame.Rect(LARGEUR // 2 - 120, 420, 240, 50)
+    btn_map = pygame.Rect(LARGEUR // 2 - 120, 490, 240, 50)
 
     while en_attente:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return False
             if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_SPACE:
+                if event.key == pygame.K_SPACE or event.key == pygame.K_r:
                     return True   # Rejouer
                 if event.key == pygame.K_ESCAPE:
                     return False  # Quitter
+                if event.key == pygame.K_m and victoire:
+                    pygame.quit()
+                    sys.exit()
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if btn_replay.collidepoint(event.pos):
+                    return True
+                if victoire and btn_map.collidepoint(event.pos):
+                    pygame.quit()
+                    sys.exit()
 
         dessiner_fond(surface)
 
-        # --- Titre Game Over ---
-        titre = police_titre.render("GAME OVER", True, ROUGE)
-        surface.blit(titre, (LARGEUR // 2 - titre.get_width() // 2, 150))
+        if victoire:
+            titre = police_titre.render("VICTOIRE !", True, VERT)
+            msg = police_petite.render("Objectif atteint (10 pts minimum) !", True, BLANC)
+        else:
+            titre = police_titre.render("GAME OVER", True, ROUGE)
+            msg = police_petite.render("Objectif : 10 pts. Tu n'y es pas !", True, BLANC)
+
+        surface.blit(titre, (LARGEUR // 2 - titre.get_width() // 2, 130))
+        surface.blit(msg, (LARGEUR // 2 - msg.get_width() // 2, 200))
 
         # --- Score final ---
         txt_score = police.render(f"Ton score : {score}", True, BLANC)
@@ -422,16 +438,24 @@ def ecran_game_over(surface, score, meilleur_score, police_titre, police, police
         txt_best = police.render(f"Meilleur score : {meilleur_score}", True, couleur_best)
         surface.blit(txt_best, (LARGEUR // 2 - txt_best.get_width() // 2, 310))
 
-        # Nouveau record ?
         if score >= meilleur_score and score > 0:
             txt_record = police_petite.render("*** Nouveau record ! ***", True, JAUNE)
             surface.blit(txt_record, (LARGEUR // 2 - txt_record.get_width() // 2, 360))
 
-        # Texte clignotant
-        clignotement += 1
-        if (clignotement // 30) % 2 == 0:
-            txt_rejouer = police.render("ESPACE = Rejouer  |  ÉCHAP = Quitter", True, VERT)
-            surface.blit(txt_rejouer, (LARGEUR // 2 - txt_rejouer.get_width() // 2, 460))
+        # --- Boutons ---
+        pygame.draw.rect(surface, VERT, btn_replay, border_radius=8)
+        pygame.draw.rect(surface, BLANC, btn_replay, 2, border_radius=8)
+        txt_rep = police_petite.render("> REJOUER <", True, NOIR)
+        surface.blit(txt_rep, txt_rep.get_rect(center=btn_replay.center))
+
+        if victoire:
+            pygame.draw.rect(surface, BLEU_CIEL, btn_map, border_radius=8)
+            pygame.draw.rect(surface, BLANC, btn_map, 2, border_radius=8)
+            txt_map = police_petite.render("> WORLD MAP <", True, NOIR)
+            surface.blit(txt_map, txt_map.get_rect(center=btn_map.center))
+        else:
+            txt_indice = police_petite.render("(Atteins 10 pts pour quitter ce niveau)", True, GRIS_CLAIR)
+            surface.blit(txt_indice, txt_indice.get_rect(center=(LARGEUR//2, 515)))
 
         pygame.display.flip()
         horloge.tick(FPS)
@@ -458,6 +482,7 @@ def jouer(meilleur_score, police_titre, police, police_petite):
     score        = 0
     vitesse_base = 3.0    # Vitesse initiale de chute des déchets
     niveau       = 1      # Niveau affiché (augmente avec le score)
+    temps_restant = 30 * FPS # 30 secondes de jeu
 
     # Délai entre l'apparition de chaque déchet (en frames)
     delai_apparition     = 90   # Un déchet toutes les 90 frames (= 1,5s à 60fps)
@@ -554,6 +579,10 @@ def jouer(meilleur_score, police_titre, police, police_petite):
             if t["duree"] <= 0:
                 textes_flottants.remove(t)
 
+        temps_restant -= 1
+        if temps_restant <= 0:
+            en_jeu = False
+
         # Condition de game over : score inférieur à 0 (objet toxique attrapé)
         if score < 0:
             en_jeu = False
@@ -579,7 +608,7 @@ def jouer(meilleur_score, police_titre, police, police_petite):
             ecran.blit(surf_txt, (t["x"], t["y"]))
 
         # Dessiner le HUD (score, niveau…)
-        dessiner_hud(ecran, score, meilleur_score, niveau, police, police_petite)
+        dessiner_hud(ecran, score, meilleur_score, niveau, temps_restant, police, police_petite)
 
         # Mettre à jour l'écran
         pygame.display.flip()
