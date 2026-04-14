@@ -79,7 +79,7 @@ git clone [repository-url]
 cd [folder-name]
 
 # Launch the game
-[Insert launch command or file name, e.g., open index.html]
+
 📂 Project Resources
 💡 Note: Ensure your permissions are set to 'view' for external readers.
 
