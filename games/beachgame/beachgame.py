@@ -12,7 +12,7 @@ from beachgame_functions import (
 
 pygame.init()
 screen = pygame.display.set_mode((800, 600))
-pygame.display.set_caption("Sauvons la plage !")
+pygame.display.set_caption("Save the beach!")
 clock  = pygame.time.Clock()
 
 font_big   = pygame.font.SysFont("Arial", 26, bold=True)
